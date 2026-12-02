@@ -365,6 +365,7 @@ let CW = 900, CH = 420, sc = 0.6, sy = 0.6, dpr = 1;
 function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   CW = stage.clientWidth; sc = CW / XL;
+  if (stage.classList.contains('fs')) { CH = Math.round(Math.min(YL * sc, window.innerHeight)); sy = CH / YL; cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); cv.style.height = CH + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return; }
   // fit the beach so the controls, the beach and the chart all show on one screen: on a short screen the
   // view is squeezed top-to-bottom (at most to 45%) instead of pushing the chart off the bottom
   const natural = YL * sc; let avail = natural;
@@ -1496,6 +1497,7 @@ function setPlaying(v) {
   S.playing = v;
   $('btnStart').disabled = v; $('btnPause').disabled = !v; $('btnStart').classList.toggle('pulse', !v && S.t === 0);
   if (v) markStep('start');
+  if (typeof fsBarUI === 'function' && HIST.ready) fsBarUI();
   $('runStatus').innerHTML = v ? '<b>Running.</b> Sand is moving; time is passing.' : (S.t > 0 ? '<b>Paused.</b> Waves still animate, but the beach and clock are frozen.' : '<b>Ready.</b> Add structures now, then press Start.');
 }
 $('btnStart').addEventListener('click', () => setPlaying(true));
@@ -1890,6 +1892,7 @@ function updateReadouts() {
   const w = W || currentWaves();
   const mp = monthPos(), yr = Math.floor(S.t);
   $('clock').textContent = `Year ${yr} · ${MONTHS[Math.floor(mp)]}`;
+  if (stage.classList.contains('fs')) fsBarUI();
   let Qm = 0; for (let j = 40; j <= 110; j++) Qm += Q[j]; Qm /= 71;
   $('driftPill').textContent = UI.mode === 'simple' ? plainDrift(Qm) : 'Sand drift ' + fmtQ(Qm);
   const sb = $('stormBanner');
@@ -2257,6 +2260,44 @@ if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
   window.addEventListener('resize', () => { if (!pb.classList.contains('open')) check(); });
   check();
 })();
+// ---------- full screen beach ----------
+// Uses the browser's real full screen where it can (and asks a phone to turn to landscape); where that isn't allowed
+// (iPhone Safari, or inside an embedded page) the beach simply fills the window instead.
+const FS = { pseudo: false };
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+function fsSync() {
+  const on = !!fsEl() || FS.pseudo;
+  stage.classList.toggle('fs', on); document.body.classList.toggle('fs-lock', on);
+  setTimeout(() => { resize(); drawChart(); }, 50);
+}
+async function enterFS() {
+  const req = stage.requestFullscreen || stage.webkitRequestFullscreen;
+  let real = false;
+  if (req) { try { await req.call(stage, { navigationUI: 'hide' }); real = true; } catch (e) {} }
+  if (!real) FS.pseudo = true;
+  fsSync();
+  try { if (real && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) {}
+}
+function exitFS() {
+  FS.pseudo = false;
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+  if (fsEl()) { try { const r = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+  fsSync();
+}
+$('btnFS').addEventListener('click', enterFS);
+$('fsExit').addEventListener('click', exitFS);
+document.addEventListener('fullscreenchange', () => { if (!fsEl()) FS.pseudo = false; fsSync(); });
+document.addEventListener('webkitfullscreenchange', () => { if (!fsEl()) FS.pseudo = false; fsSync(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && FS.pseudo) exitFS(); });
+$('fsPlay').addEventListener('click', () => setPlaying(!S.playing));
+$('fsFF').addEventListener('click', () => nextSpeed());
+$('fsNor').addEventListener('click', () => startStorm('noreaster'));
+function fsBarUI() {
+  const b = $('fsPlay'); b.classList.toggle('on', S.playing);
+  b.innerHTML = S.playing ? '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/><rect x="8.3" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/></svg><span>Pause</span>' : '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span>';
+  $('fsNor').disabled = !!S.storm;
+}
+
 HIST.ready = true; histUI();
 requestAnimationFrame(frame);
 })();

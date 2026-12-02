@@ -77,6 +77,14 @@
         <canvas id="beach" aria-label="Top-down view of the beach, waves and structures"></canvas>
         <div class="ov ov-clock"><span class="pill mono" id="clock">Year 0 · Sep</span><span class="pill" id="waveTag">Year-round waves</span></div>
         <div class="ov ov-drift"><span class="pill" id="driftPill">Sand drift</span></div>
+        <button type="button" class="ov ov-fs" id="btnFS" aria-label="Full screen" title="Full screen (on a phone, turn it sideways for the biggest beach)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Full screen</span></button>
+        <div class="ov ov-fsbar" id="fsBar">
+          <button type="button" id="fsPlay" aria-label="Start or pause"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span></button>
+          <button type="button" id="fsFF" aria-label="Faster"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1.5v11L8 7z M8 1.5v11L15 7z" fill="currentColor"/></svg><span>Faster</span></button>
+          <button type="button" id="fsNor" aria-label="Send a nor'easter">🌬️<span>Storm</span></button>
+          <button type="button" id="fsExit" aria-label="Exit full screen">✕<span>Exit</span></button>
+        </div>
+        <div class="ov ov-rotate" id="fsRotate">📱 Turn your phone sideways for a bigger beach</div>
         <div class="ov ov-storm" id="stormBanner" hidden></div>
         <div class="ov ov-hint" id="hint">🏖️ A straight, sandy beach with nothing on it yet.<br><b>Try it: pick 🪨 Groin in Build, then click the sand here</b><br><span class="point" aria-hidden="true">👇</span></div>
         <div class="ov ov-welcome" id="welcome" hidden><b>👋 New here?</b><ol><li data-step="place">① Pick a beach</li><li data-step="start">② Press Start</li><li data-step="storm">③ Send a storm</li></ol><button type="button" id="tourBtn">Show me around</button><button type="button" class="x" id="welcomeX" aria-label="Close the tips">✕</button></div>
