@@ -3,7 +3,7 @@
 // ---------- constants ----------
 const g = 9.81, GAMMA = 0.78, SM1 = 1.585, POR = 0.4, SEC = 3.156e7, BERM = 2, TANB = 0.03;
 const W_CS = 250, KE = 150, KA = 8;
-const VEG_B = 0.4, VEG_G = 0.3; // dune grass: storm erosion 40% slower, recovery 30% faster
+const VEG_B = 0.4, VEG_G = 0.3, VEG_D = 0.4, VEG_R = 0.5; // mature dune grass (full cover): beach erosion 40% slower, recovery 30% faster, dune cut 40% slower, dune regrowth 50% faster; all scale with cover
 const TIDE_P = 12.42 / (24 * 365.25);             // semidiurnal tide period, in years
 const BETA_F = 0.08, Z_TOE = 2.9, Z_CREST = 7.7;   // foreshore slope; dune toe and crest (m above mean sea level; Camp Ellis fit)
 const CS_D = 9.3e-4, RD = 0.41;                    // Larson dune-impact coefficient; dune regrowth (m/yr), both from the Camp Ellis fit
@@ -800,10 +800,11 @@ function softMask() {
   SOFT.cse.fill(1); SOFT.csr.fill(1); SOFT.de.fill(1); SOFT.dr.fill(1);
   for (const s of S.structures) {
     if (s.type !== 'grass') continue;
-    const i1 = clamp(Math.floor(s.x1 / DX), 0, N - 1), i2 = clamp(Math.floor(s.x2 / DX), 0, N - 1);
+    const i1 = clamp(Math.floor(s.x1 / DX), 0, N - 1), i2 = clamp(Math.floor(s.x2 / DX), 0, N - 1), c = grassDensity(s);
     for (let i = i1; i <= i2; i++) {
       const alive = S.yls[i] >= DUNE_TOE + 2;
-      if (s.type === 'grass' && alive) { SOFT.cse[i] *= 1 - VEG_B; SOFT.csr[i] *= 1 + VEG_G; SOFT.de[i] *= 0.6; SOFT.dr[i] *= 1.5; }
+      // the effect grows with plant cover: sparse new plantings have few stems and roots to slow the swash and hold the sand
+      if (alive) { SOFT.cse[i] *= 1 - VEG_B * c; SOFT.csr[i] *= 1 + VEG_G * c; SOFT.de[i] *= 1 - VEG_D * c; SOFT.dr[i] *= 1 + VEG_R * c; }
     }
   }
   return SOFT;
@@ -1378,7 +1379,7 @@ function showTip(e, p) {
   const nestTxt = nest ? `<br><b>Shorebird nesting area</b>: ${nest.pairs} plover pair${nest.pairs > 1 ? 's' : ''} (room for ${nestCap(nest)}), ${Math.round(2 * nestHW(nest))} m long, ${{ ok: 'safe', risk: 'at risk (narrow beach)', lost: 'lost (no dry beach)' }[nestStatus(nest)]}${nest.washed && inSeason() ? ', washed out this season' : ''}` : '';
   const where = `<span class="mono">x = ${Math.round(p.X)} m</span>`;
   const grass = S.structures.find(st => st.type === 'grass' && p.X >= st.x1 && p.X <= st.x2);
-  const grassTxt = grass ? (shoreAt(p.X) >= DUNE_TOE + 2 ? '<br>🌾 Dune grass here: storms erode the beach and dune 40% slower' + `<br>🌱 ${Math.round(grassDensity(grass) * 100)}% cover, ${(grass.x2 - grass.x1).toFixed(0)} m long` + (S.dune[cellOf(p.X)] < -0.5 ? `; new foredune ${(-S.dune[cellOf(p.X)]).toFixed(0)} m out onto the beach` : '') : '<br>🌾 Dune grass here has been washed out') : '';
+  const grassTxt = grass ? (shoreAt(p.X) >= DUNE_TOE + 2 ? `<br>🌾 Dune grass here: storms erode the beach and dune ${Math.round(VEG_B * grassDensity(grass) * 100)}% slower (40% once fully grown)` + `<br>🌱 ${Math.round(grassDensity(grass) * 100)}% cover, ${(grass.x2 - grass.x1).toFixed(0)} m long` + (S.dune[cellOf(p.X)] < -0.5 ? `; new foredune ${(-S.dune[cellOf(p.X)]).toFixed(0)} m out onto the beach` : '') : '<br>🌾 Dune grass here has been washed out') : '';
   const onWall = S.structures.find(st => st.type === 'seawall' && p.X >= st.x1 && p.X <= st.x2 && Math.abs(p.Y - st.y) < 8);
   const onHead = S.structures.find(st => st.type === 'headland' && Math.abs(p.X - st.x) < 45 && p.Y < st.tip + 6) ;
   const cell = cellOf(p.X), dn = S.dune[cell], faceY = DUNE_TOE - dn;
@@ -1771,8 +1772,8 @@ const TERMS = [
     text: 'A seawall stops the shoreline from moving landward, but it does not stop sand from leaving. The beach in front narrows and can disappear. This is called coastal squeeze.',
     live: [['Wall with no dry beach', 'wallbare']], lock: 'Add a seawall' },
   { key: 'grass', c: 'grass', title: 'Dune grass', tag: 'from your planting',
-    tex: String.raw`\begin{gathered}K_v = (1-\beta)\,K \ \text{(erosion)}\\ K_v = (1+\gamma)\,K \ \text{(recovery)}\\ m_d = 0.6\ \text{(dune cut)}\\ \beta = 0.4,\quad \gamma = 0.3\\ \text{foredune: } \frac{dx_d}{dt} = -1.5\ \mathrm{m/yr}\ \text{under the grass}\end{gathered}`,
-    text: 'Beach grass roots bind the dune and its stems trap blowing sand. On planted stretches, storms pull sand off the beach and cut the dune more slowly, and both rebuild faster afterwards. New plantings are sparse and fill in over a few years. The grass spreads about 2 m a year along the beach and 1.5 m a year toward the water while the dry beach is wide, and the sand it traps builds a new foredune under it (up to 25 m out). Plovers still nest in sparse young grass and along its edge; only thick, established grass pushes them seaward. Grass does not stop sand drifting along the shore, and it dies where the sea reaches the dune.',
+    tex: String.raw`\begin{gathered}c(t) = 0.3 + 0.7\left(1 - e^{-t_g/2\,\mathrm{yr}}\right)\ \text{(cover)}\\ K_v = (1-\beta c)\,K \ \text{(erosion)},\quad K_v = (1+\gamma c)\,K \ \text{(recovery)}\\ m_d = 1 - 0.4\,c\ \text{(dune cut)},\quad m_r = 1 + 0.5\,c\ \text{(dune regrowth)}\\ \beta = 0.4,\quad \gamma = 0.3\\ \text{foredune: } \frac{dx_d}{dt} = -1.5\ \mathrm{m/yr}\ \text{under the grass}\end{gathered}`,
+    text: 'Beach grass roots bind the dune and its stems trap blowing sand. On planted stretches, storms pull sand off the beach and cut the dune more slowly, and both rebuild faster afterwards. New plantings are sparse (about 30% cover) and fill in over three to five years, and the protection grows with the cover: a new planting slows storm erosion about 12%, a mature one 40%. The grass spreads about 2 m a year along the beach and 1.5 m a year toward the water while the dry beach is wide, and the sand it traps builds a new foredune under it (up to 25 m out). Plovers still nest in sparse young grass and along its edge; only thick, established grass pushes them seaward. Grass does not stop sand drifting along the shore, and it dies where the sea reaches the dune.',
     live: [['Planted', 'grassLen'], ['Cover', 'grassCover'], ['Still growing', 'grassOk'], ['New foredune', 'grassSpread']], lock: 'Plant dune grass' },
   { key: 'river', c: 'green', title: 'River sand supply', tag: 'from your rivers',
     tex: String.raw`q(x,t) = Q_r\,\delta(x-x_r)`,
