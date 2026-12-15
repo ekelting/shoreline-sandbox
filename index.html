@@ -44,6 +44,12 @@
           <button class="btn" id="btnRew" type="button" title="Hold to go back through what happened since you pressed Start"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 1.5v11L1 7z M15 1.5v11L8 7z" fill="currentColor"/></svg>Rewind</button>
           <button class="btn" id="btnFF" type="button" title="Speed up time (after the fastest speed it starts over at the slowest). After rewinding, hold to replay forward."><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1.5v11L8 7z M8 1.5v11L15 7z" fill="currentColor"/></svg>Fast-forward</button>
         </div>
+        <div class="tb-row speedrow">
+          <label for="speed" class="tb-label">Speed</label>
+          <span class="sp-end" aria-hidden="true">slow</span>
+          <input type="range" id="speed" min="0" max="1000" step="1" aria-describedby="speedo">
+          <span class="sp-end" aria-hidden="true">fast</span>
+        </div>
         <output id="speedo" class="mono" aria-live="polite"></output>
         <div class="tb-row btns">
           <button class="btn" id="btnReset" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 6.2A5.5 5.5 0 1 0 13.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.6 1.8v5.1H9.5z" fill="currentColor"/></svg>Reset beach and clock</button>

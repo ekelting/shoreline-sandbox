@@ -1486,7 +1486,12 @@ function speedLabel(sp) {
   return `${sp < 1.05 ? '1 year' : sp.toFixed(1) + ' years'} per second`;
 }
 const SPEED_STEPS = [1 / 30, 1 / 15, 1 / 8, 1 / 4, 1 / 2, 1, 2];   // years per second
-function setSpeed(sp) { S.speed = sp; if (HIST.ready) histUI(); else $('speedo').textContent = 'Speed: ' + speedLabel(sp); }
+function setSpeed(sp) {
+  S.speed = sp; const r = $('speed'); r.value = spTo(sp); r.setAttribute('aria-valuetext', speedLabel(sp));
+  if (HIST.ready) histUI(); else $('speedo').textContent = 'Speed: ' + speedLabel(sp);
+}
+// the speed slider runs smoothly from 1 year every 30 s to 2 years per second (log scale); Fast-forward jumps between steps
+$('speed').addEventListener('input', e => setSpeed(spFrom(+e.target.value)));
 function nextSpeed() {
   const k = SPEED_STEPS.findIndex(v => v > S.speed * 1.01);
   setSpeed(k < 0 ? SPEED_STEPS[0] : SPEED_STEPS[k]);
@@ -2064,7 +2069,7 @@ $('helpBtn').addEventListener('click', () => {
 
 // ---------- "Show me around" tour ----------
 const TOUR = [
-  ['.timebar', '⏱️ Time', 'Start and pause the model here. Fast-forward speeds time up, and once it has run, hold Rewind to go back and see what happened.'],
+  ['.timebar', '⏱️ Time', 'Start and pause the model here. Drag the speed slider (or tap Fast-forward) to speed time up, and once it has run, hold Rewind to go back and see what happened.'],
   ['.toolcol', '🧰 Build', 'Pick a tool, then click the beach or the water. Hard fixes (rock structures) trap sand; soft fixes add sand or hold it in place. Hover with 🔍 Look to find out what anything is.'],
   ['.places', '🗺️ Maine beaches', 'Load a real Maine beach, with its jetties, seawalls and rivers already built.'],
   ['#stage', '🌊 The beach', 'Waves roll in from the top. The sand line moves as waves carry sand along the shore, and the little houses, dunes and plover nests react.'],
