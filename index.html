@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612152049">
-<script src="js/mathjax-config.js?v=202612152049"></script>
+<link rel="stylesheet" href="css/style.css?v=202612152115">
+<script src="js/mathjax-config.js?v=202612152115"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js" async></script>
 
 </head>
@@ -145,12 +145,12 @@
           </div>
         </div>
         <p class="note" id="modeNote"></p>
-        <div class="dial-wrap x-only">
-          <svg id="dial" viewBox="0 0 240 150" role="slider" tabindex="0" aria-label="Wave direction" aria-valuemin="-75" aria-valuemax="75">
-            <rect class="sea" x="0" y="0" width="240" height="132" rx="12"/>
+        <div class="wave-grid x-only">
+          <div class="wg-dial"><svg id="dial" viewBox="0 0 240 150" role="slider" tabindex="0" aria-label="Wave direction" aria-valuemin="-75" aria-valuemax="75">
+            <defs><clipPath id="dialClip"><rect x="0" y="0" width="240" height="150" rx="12"/></clipPath></defs>
+            <g clip-path="url(#dialClip)"><rect class="sea" x="0" y="0" width="240" height="150"/><rect class="sand" x="0" y="132" width="240" height="18"/></g>
             <path class="arc" d="M 24 128 A 96 96 0 0 1 216 128"/>
             <g id="dialTicks"></g>
-            <rect class="sand" x="4" y="130" width="232" height="18" rx="5"/>
             <text class="lbl" id="dlL" x="8" y="122">N</text>
             <text class="lbl" id="dlC" x="120" y="15" text-anchor="middle">E</text>
             <text class="lbl" id="dlR" x="232" y="122" text-anchor="end">S</text>
@@ -158,15 +158,18 @@
             <line class="arrow" id="dialArrow" x1="0" y1="0" x2="0" y2="0"/>
             <path id="dialHead" fill="#2f6a73" d=""/>
             <circle class="knob" id="dialKnob" r="9" cx="110" cy="22"/>
-          </svg>
+          </svg></div>
+          <div class="wg-pic"><svg id="wavePic" viewBox="0 0 240 150" role="img" aria-label="A single wave drawn at the chosen height and period"></svg></div>
           <div class="dial-read">
             <div class="big" id="dirBig">from E</div>
             <div class="mono" id="dirSmall">0° off straight-on</div>
             <div class="note" style="margin-top:4px">Drag the dot to choose where waves come from.</div>
           </div>
+          <div class="wg-sliders">
+            <div class="row"><label for="h0">Wave height</label><input type="range" id="h0" min="0.2" max="3" step="0.05"><output id="h0o" for="h0"></output></div>
+            <div class="row"><label for="per">Wave period</label><input type="range" id="per" min="4" max="15" step="0.5"><output id="pero" for="per"></output></div>
+          </div>
         </div>
-        <div class="row x-only"><label for="h0">Wave height</label><input type="range" id="h0" min="0.2" max="3" step="0.05"><output id="h0o" for="h0"></output></div>
-        <div class="row x-only"><label for="per">Wave period</label><input type="range" id="per" min="4" max="15" step="0.5"><output id="pero" for="per"></output></div>
       </section>
       <section class="ctl" aria-labelledby="hWx">
         <h2 id="hWx">Storms and sea level</h2>
@@ -329,6 +332,6 @@
       </div></span>
   </footer>
 </div>
-<script src="js/sandbox.js?v=202612152049"></script>
+<script src="js/sandbox.js?v=202612152115"></script>
 </body>
 </html>

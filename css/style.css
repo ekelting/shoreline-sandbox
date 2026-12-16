@@ -531,3 +531,22 @@ body.fs-lock { overflow: hidden; }
   .math-right { align-self: stretch; align-content: start; }
   .gloss-card { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
 }
+/* Waves and seasons: two columns and two rows (dial | wave picture, dial readout | height and period), and the two boxes the same height */
+.controls { align-items: stretch; }
+.wave-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "dial pic" "read sliders"; gap: 12px 18px; align-items: start; }
+.wg-dial { grid-area: dial; } .wg-pic { grid-area: pic; } .wave-grid .dial-read { grid-area: read; } .wg-sliders { grid-area: sliders; display: grid; gap: 8px; }
+.wg-dial #dial, #wavePic { display: block; width: 100%; max-width: 260px; height: auto; }
+.wg-sliders .row { grid-template-columns: 92px minmax(0, 1fr) 62px; }
+#wavePic .wp-sky { fill: #f3ecdb; }
+#wavePic .wp-sea { fill: #a9cfd2; }
+#wavePic .wp-crest { fill: none; stroke: #fbfaf4; stroke-width: 3; stroke-linejoin: round; }
+#wavePic .wp-tick { stroke: #6b7578; stroke-width: 1.2; }
+#wavePic .wp-lbl { fill: #56646b; font: 700 10px var(--body); }
+#wavePic .wp-dim { stroke: #2f6a73; stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+#wavePic .wp-dash { stroke-dasharray: 4 3; }
+#wavePic .wp-val { fill: #26343b; font: 800 12px var(--body); }
+@media (max-width: 560px) { .wave-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "dial" "read" "pic" "sliders"; } }
+#modeNote { font-size: var(--t-ui); color: var(--muted); margin: -4px 0 0; }
+.wg-dial #dial, #wavePic { margin: 0 auto; }
+.wave-grid .dial-read { text-align: center; }
+.wave-grid .dial-read .big { font-family: var(--body); font-size: var(--t-ui); font-weight: 700; line-height: 1.4; }

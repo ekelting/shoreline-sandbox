@@ -1596,6 +1596,29 @@ function startStorm(k) {
 }
 function onStormEnd() { toast('The storm has passed. Watch the beach slowly heal.'); $('btnNoreaster').disabled = $('btnTropical').disabled = false; $('stormBanner').hidden = true; setTimeout(() => refreshTerms(), 0); }
 
+// the wave picture beside the dial: a single (Gaussian) wave hump at the chosen height, with a width that grows with
+// the period (deep-water wavelength L = gT²/2π), and a 0–3 m scale on the left so the height reads at a glance
+let wavePicKey = '';
+function drawWavePic(H, T) {
+  const key = H.toFixed(2) + '|' + T.toFixed(1); if (key === wavePicKey) return; wavePicKey = key;
+  const sea = 133, k = 26, A = H * k, sig = 8 + (T - 4) * 3.2, L = g * T * T / (2 * Math.PI), x0 = 140;
+  let d = `M 34 ${sea}`;
+  for (let x = 34; x <= 236; x += 2) d += ` L ${x} ${(sea - A * Math.exp(-((x - x0) ** 2) / (2 * sig * sig))).toFixed(1)}`;
+  const crest = d;
+  d += ` L 236 150 L 34 150 Z`;
+  let ticks = '';
+  for (let m = 0; m <= 3; m++) ticks += `<line x1="22" y1="${sea - m * k}" x2="28" y2="${sea - m * k}" class="wp-tick"/><text x="18" y="${sea - m * k + 4}" text-anchor="end" class="wp-lbl">${m}</text>`;
+  const top = sea - A, half = sea - A / 2, w = sig * 2.355;
+  $('wavePic').innerHTML = `<defs><clipPath id="wpClip"><rect x="0" y="0" width="240" height="150" rx="12"/></clipPath></defs>
+    <g clip-path="url(#wpClip)"><rect x="0" y="0" width="240" height="150" class="wp-sky"/>
+    <path d="${d}" class="wp-sea"/><path d="${crest}" class="wp-crest"/></g>
+    <line x1="28" y1="${sea - 3 * k}" x2="28" y2="${sea}" class="wp-tick"/>${ticks}<text x="8" y="16" class="wp-lbl">m</text>
+    <line x1="${x0}" y1="${sea}" x2="${x0}" y2="${top + 2}" class="wp-dim"/><path d="M ${x0 - 4} ${top + 7} L ${x0} ${top + 1} L ${x0 + 4} ${top + 7}" class="wp-dim"/>
+    <line x1="${x0 - w / 2}" y1="${half}" x2="${x0 + w / 2}" y2="${half}" class="wp-dim wp-dash"/>
+    <text x="${x0}" y="${top - 6}" text-anchor="middle" class="wp-val">H = ${H.toFixed(1)} m</text>
+    <text x="232" y="18" text-anchor="end" class="wp-val">T = ${T.toFixed(1)} s</text>
+    <text x="232" y="33" text-anchor="end" class="wp-lbl">wavelength L ≈ ${Math.round(L)} m</text>`;
+}
 // wave direction dial
 const dial = $('dial'), DC = { x: 120, y: 128, r: 92 };
 (function ticks() {
@@ -1996,7 +2019,7 @@ function updateReadouts() {
   // sliders follow waves
   const b = siteBase();
   if (document.activeElement !== h0) h0.value = b.H0; if (document.activeElement !== per) per.value = b.T;
-  $('h0o').textContent = `${b.H0.toFixed(2)} m`; $('pero').textContent = `${b.T.toFixed(1)} s`;
+  $('h0o').textContent = `${b.H0.toFixed(2)} m`; $('pero').textContent = `${b.T.toFixed(1)} s`; drawWavePic(b.H0, b.T);
   drawDial(b.th);
   $('slro').textContent = `${S.slr.toFixed(1)} mm/yr`; $('tideo').textContent = `±${S.tideAmp.toFixed(1)} m`; $('volo').textContent = `${fmtVol(S.vol)} m³`; $('rwo').textContent = `${S.riverW} m`; $('rqo').textContent = S.rq ? `${fmtVol(S.rq)} m³/yr` : 'none';
   $('nrmo').textContent = `${compass(S.normal)} ${Math.round(S.normal)}°`; $('trno').textContent = `${S.turn > 0 ? '+' : ''}${S.turn}°`; $('expoo').textContent = `× ${S.expo.toFixed(2)}`;
