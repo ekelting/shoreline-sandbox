@@ -2468,6 +2468,10 @@ document.addEventListener('fullscreenchange', () => { if (!fsEl()) FS.pseudo = f
 document.addEventListener('webkitfullscreenchange', () => { if (!fsEl()) FS.pseudo = false; fsSync(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && FS.pseudo) exitFS(); });
 $('fsPlay').addEventListener('click', () => setPlaying(!S.playing));
+holdButton($('fsRew'), () => { if (CHL.active || HIST.snaps.length < 2) return; if (S.playing && HIST.at < 0) histRecord(true); histRestore(histMonth(histPos(), -1)); });
+// full-screen rewind is on and off with the main one (off before the model has run, and during challenges)
+new MutationObserver(() => { $('fsRew').disabled = $('btnRew').disabled; }).observe($('btnRew'), { attributes: true, attributeFilter: ['disabled'] });
+$('fsRew').disabled = $('btnRew').disabled;
 holdButton($('fsFF'), () => { const past = HIST.snaps.length > 1 && HIST.at >= 0 && HIST.at < HIST.snaps.length - 1; if (past && !CHL.active) histRestore(histMonth(HIST.at, 1)); else { if (HIST.at >= 0) { HIST.snaps.length = HIST.at + 1; HIST.at = -1; } runMonth(); } });
 $('fsNor').addEventListener('click', () => startStorm('noreaster'));
 function fsBarUI() {
