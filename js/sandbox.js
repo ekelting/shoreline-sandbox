@@ -1601,6 +1601,10 @@ function onStormEnd() { toast('The storm has passed. Watch the beach slowly heal
 let wavePicKey = '';
 function drawWavePic(H, T) {
   const key = H.toFixed(2) + '|' + T.toFixed(1); if (key === wavePicKey) return; wavePicKey = key;
+  // speed is set by the period and the depth, not chosen: c = gT/2π offshore, about √(g h) where the wave breaks
+  const c0 = g * T / (2 * Math.PI), Hb = 0.39 * Math.pow(g, 0.2) * Math.pow(T * H * H, 0.4), cb = Math.sqrt(g * Hb / GAMMA);
+  $('waveSpeed').textContent = `${Math.round(c0)} m/s offshore · ${cb.toFixed(1)} m/s breaking`;
+  $('waveSpeed').title = 'Wave speed is set by the period and the water depth: gT/2π offshore, about √(g h) where the wave breaks';
   const sea = 133, k = 26, A = H * k, sig = 8 + (T - 4) * 3.2, L = g * T * T / (2 * Math.PI), x0 = 140;
   let d = `M 34 ${sea}`;
   for (let x = 34; x <= 236; x += 2) d += ` L ${x} ${(sea - A * Math.exp(-((x - x0) ** 2) / (2 * sig * sig))).toFixed(1)}`;

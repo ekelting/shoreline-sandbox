@@ -550,3 +550,4 @@ body.fs-lock { overflow: hidden; }
 .wg-dial #dial, #wavePic { margin: 0 auto; }
 .wave-grid .dial-read { text-align: center; }
 .wave-grid .dial-read .big { font-family: var(--body); font-size: var(--t-ui); font-weight: 700; line-height: 1.4; }
+.wave-speed { margin: 2px 0 0; line-height: 1.4; text-align: center; }
