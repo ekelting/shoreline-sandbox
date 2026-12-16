@@ -509,3 +509,8 @@ body.fs-lock { overflow: hidden; }
 #dial .knob { fill: #2f6a73; stroke: #fff; }
 #dial .crest { stroke: #2f6a73; opacity: .5; }
 @media (max-width: 420px) { .dial-wrap { grid-template-columns: 1fr; } }
+/* the big equation: centered when it fits, but a wide one starts at the left edge and scrolls (a centered flex box hid its left side on phones) */
+.master { display: block; text-align: center; overflow-x: auto; overflow-y: hidden; padding: 24px 4px; min-height: 0; -webkit-overflow-scrolling: touch; }
+.master mjx-container { margin: 0 !important; }
+.term .tex mjx-container, .master mjx-container { max-width: none; }
+@media (max-width: 560px) { .master { font-size: 14px; padding: 16px 2px; } .term .tex { font-size: 13px; } }
