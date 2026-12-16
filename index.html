@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612152138">
-<script src="js/mathjax-config.js?v=202612152138"></script>
+<link rel="stylesheet" href="css/style.css?v=202612161520">
+<script src="js/mathjax-config.js?v=202612161520"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js" async></script>
 
 </head>
@@ -282,26 +282,28 @@
 
       </div>
         <div class="gloss-card glossary">
-          <div class="mc-label">What the symbols mean</div>
+          <div class="gloss-top"><div class="mc-label">What the symbols mean</div><button type="button" class="gloss-all" id="glossAll" aria-pressed="false">Show all</button></div>
+          <p class="gloss-tip">Hover over or tap any symbol in an equation to see what it means.</p>
+          <p class="gloss-key"><b>Subscripts</b> \(_{1,2}\) line 1 or 2 · \(_i\) either line · \(_0\) offshore · \(_b\) breaking · \(_*\) deepest sand moves</p>
           <dl>
-            <dt>\(x\)</dt><dd>distance along the beach (0 at the left end)</dd>
-            <dt>\(y_1,\ y_2\)</dt><dd>line 1, the shoreline, and line 2, the offshore contour at depth \(h_1\), both measured seaward from the road</dd>
-            <dt>\(Q_1,\ Q_2\)</dt><dd>longshore sand transport along each line, m³ per year (positive = moving to the right)</dd>
-            <dt>\(D_1,\ D_2,\ D\)</dt><dd>height of the profile each line carries: \(B + h_1\), \(h_* - h_1\), and the total \(h_* + B\)</dd>
-            <dt>\(q_y,\ W_{eq}\)</dt><dd>cross-shore sand flow between the lines, and their equilibrium distance apart</dd>
-            <dt>\(\psi,\ k,\ \omega\)</dt><dd>wave phase, wave number, and angular frequency; crests are lines of equal \(\psi\)</dd>
-            <dt>\(H_0,\ T,\ \theta_0\)</dt><dd>offshore wave height, period, and approach angle</dd>
-            <dt>\(H_b,\ \theta_b\)</dt><dd>wave height and angle where waves break</dd>
-            <dt>\(C_g\)</dt><dd>speed of wave energy at breaking, \(\sqrt{g\,h_b}\)</dd>
-            <dt>\(\phi_i\)</dt><dd>local tilt of line \(i\)</dd>
-            <dt>\(a_1,\ a_2\)</dt><dd>transport constants, built from \(K_1,\ K_2\), sand density, and porosity</dd>
-            <dt>\(A\)</dt><dd>profile shape factor from grain size (Dean profile \(h = A\,d^{2/3}\))</dd>
-            <dt>\(S,\ \eta\)</dt><dd>storm surge, and mean sea level</dd>
-            <dt>\(W_0,\ W',\ W_*\)</dt><dd>calm distance between the lines, storm response width, and the width of profile that moves with sea level</dd>
-            <dt>\(\eta_T\)</dt><dd>the tide (height above mean sea level)</dd>
-            <dt>\(R_2,\ TWL\)</dt><dd>wave run-up up the beach, and the total water level: sea level + tide + surge + run-up</dd>
-            <dt>\(x_d\)</dt><dd>how far the dune has been cut back</dd>
-            <dt>\(z_t,\ z_c\)</dt><dd>height of the dune toe and crest above sea level</dd>
+            <dt>\(x,\ t\)</dt><dd>along the beach, and time<small class="gsub"><span data-t="groin">\(x_g\) groin</span> <span data-t="river">\(x_r\) river mouth</span> <span data-t="fill">\(x_n\) sand fill</span></small></dd>
+            <dt>\(y\)</dt><dd>distance out from the road<small class="gsub"><span>\(y_1\) shoreline</span> <span>\(y_2\) offshore line</span> <span data-t="seawall">\(y_w\) seawall</span> <span>\(y_B\) surf-zone width</span> <span data-t="groin">\(y_G\) groin past the shore</span></small></dd>
+            <dt>\(h\)</dt><dd>water depth<small class="gsub"><span>\(h_1\) at line 2</span> <span>\(h_b\) where waves break</span> <span>\(h_*\) deepest sand moves</span> <span>\(B\) beach top above sea</span></small></dd>
+            <dt>\(D\)</dt><dd>profile height a line carries<small class="gsub"><span>\(D_1 = B + h_1\)</span> <span>\(D_2 = h_* - h_1\)</span> <span>\(D = h_* + B\)</span></small></dd>
+            <dt>\(Q\)</dt><dd>sand moving along the beach, m³/yr<small class="gsub"><span>\(Q_{1,2}\) each line</span> <span>\(Q_0\) typical rate</span> <span data-t="river">\(Q_r\) from a river</span> <span data-t="river fill">\(q\) added per meter</span> <span>\(q_y\) between the lines</span></small></dd>
+            <dt>\(W\)</dt><dd>gap between the two lines<small class="gsub"><span>\(W_{eq}\) where it settles</span> <span>\(W_0\) calm</span> <span>\(W'\) extra in storms</span> <span data-t="slr">\(W_*\) moves with sea level</span></small></dd>
+            <dt>\(f_i,\ \phi_i\)</dt><dd>a line's share of the surf zone, and its tilt</dd>
+            <dt>\(a,\ K\)</dt><dd>rate constants<small class="gsub"><span>\(a_{1,2}\) longshore drift</span> <span>\(K\) between the lines</span> <span data-t="grass">\(K_v\) with grass</span></small></dd>
+            <dt>\(A\)</dt><dd>beach-profile shape (\(h = A\,\ell^{2/3}\))<small class="gsub"><span data-t="tide">\(A_T\) tide amplitude</span></small></dd>
+            <dt>\(H,\ T,\ \theta\)</dt><dd>wave height, period, angle<small class="gsub"><span>\(_0\) offshore</span> <span>\(_b\) breaking</span> <span>\(L_0\) wavelength</span> <span>\(C_g\) energy speed</span> <span>\(g\) gravity</span></small></dd>
+            <dt>\(\psi,\ k,\ \omega\)</dt><dd>wave phase, number, frequency<small class="gsub"><span>\(n\) crest count</span></small></dd>
+            <dt data-t="breakwater coast">\(K_d,\ K_c\)</dt><dd data-t="breakwater coast">wave-height factors<small class="gsub"><span data-t="breakwater">\(K_d\) in a shadow</span> <span data-t="coast">\(K_c\) near the coast</span> <span data-t="coast">\(S_h\) shelter</span> <span data-t="coast">\(d_h\) distance to a headland</span></small></dd>
+            <dt>\(\eta,\ S\)</dt><dd>sea level and storm surge<small class="gsub"><span data-t="tide">\(\eta_T\) tide</span> <span data-t="tide">\(t_{HW}\) high water</span> <span>\(R_2\) run-up</span> <span>\(TWL\) total water level</span></small></dd>
+            <dt>\(x_d,\ z\)</dt><dd>dune cut-back and heights<small class="gsub"><span>\(z_t\) toe</span> <span>\(z_c\) crest</span> <span>\(C_s\) erosion rate</span> <span>\(\beta_f\) beach slope</span></small></dd>
+            <dt data-t="groin">\(\mathrm{BYP}_i\)</dt><dd data-t="groin">share of drift that gets past a groin<small class="gsub"><span>\(w\) surf zone inside line 2</span></small></dd>
+            <dt data-t="grass">\(c,\ t_g\)</dt><dd data-t="grass">grass cover (0–1) and age<small class="gsub"><span>\(\beta,\gamma\) erosion, recovery</span> <span>\(m_d,m_r\) dune cut, regrowth</span></small></dd>
+            <dt data-t="fill">\(V,\ \sigma\)</dt><dd data-t="fill">sand-fill volume and spread<small class="gsub"><span data-t="fill">\(t_n\) when</span> <span data-t="river fill">\(\delta\) all at one spot</span> <span data-t="fill">\(u\) creep speed</span></small></dd>
+            <dt>\(\varepsilon\)</dt><dd>how fast shoreline bumps smooth out</dd>
           </dl>
         </div>
       </div>
@@ -333,6 +335,6 @@
       </div></span>
   </footer>
 </div>
-<script src="js/sandbox.js?v=202612152138"></script>
+<script src="js/sandbox.js?v=202612161520"></script>
 </body>
 </html>

@@ -1804,6 +1804,80 @@ function activeSet() {
     coast: t.has('headland') || t.has('jetty')
   };
 }
+const SYM = {
+  x: 'distance along the beach', t: 'time', y: 'distance out from the road', y_1: 'the shoreline (line 1)', y_2: 'the offshore line (line 2)', 'y_{1,2}': 'either line',
+  y_B: 'width of the surf zone', y_G: 'how far a groin reaches past the shoreline', y_w: 'where a seawall stands',
+  h: 'water depth', h_1: 'water depth at line 2', 'h_*': 'closure depth: the deepest the waves move sand', h_b: 'water depth where the waves break', B: 'berm height: the beach top above sea level',
+  D: 'height of the whole moving profile, h* + B', D_1: 'profile height line 1 carries, B + h₁', D_2: 'profile height line 2 carries, h* − h₁',
+  Q: 'sand moving along the beach (m³/yr)', Q_1: 'sand moving along line 1 (m³/yr)', Q_2: 'sand moving along line 2 (m³/yr)', Q_i: 'sand moving along line i (m³/yr)', Q_0: 'a typical drift rate', Q_r: 'sand a river brings each year',
+  q: 'sand added per meter of beach per year', q_y: 'sand moving between the two lines',
+  W_eq: 'the gap the two lines settle toward', W_0: 'gap between the lines in calm weather', "W'": 'how much storms widen the gap', 'W_*': 'width of profile that moves with sea level',
+  f_1: "line 1's share of the surf zone", f_2: "line 2's share of the surf zone", f_i: "line i's share of the surf zone",
+  phi_i: 'local tilt of line i', phi: 'local tilt of the shoreline', a_1: 'longshore drift rate constant', a_2: 'rate constant for drift driven by changing wave height',
+  K: 'how fast the two lines swap sand', K_v: 'that rate with dune grass', A: 'beach-profile shape factor, from grain size', A_T: 'tide amplitude',
+  H_0: 'offshore wave height', H_b: 'wave height where waves break', T: 'wave period', theta_0: 'offshore wave angle', theta_b: 'wave angle where waves break',
+  L_0: 'offshore (deep-water) wavelength', C_g: 'speed of wave energy at breaking', g: 'gravity, 9.81 m/s²',
+  psi: 'wave phase (crests are lines of equal phase)', k: 'wave number', omega: 'angular frequency', n: 'crest count (0, 1, 2, …)',
+  K_d: 'how much a wave shrinks in a shadow', K_c: 'wave-height factor near the coast', S_h: 'how sheltered a spot is (0 open, 1 fully)', d_h: 'distance to a headland or long jetty',
+  eta: 'mean sea level', eta_T: 'the tide', S: 'storm surge', t_HW: 'time of high water', R_2: 'wave run-up', TWL: 'total water level: sea level + tide + surge + run-up',
+  beta_f: 'slope of the beach face', x_d: 'how far the dune is cut back', z_t: 'height of the dune toe', z_c: 'height of the dune crest', C_s: 'dune erosion rate constant',
+  BYP_i: "share of line i's drift that gets past a groin", BYP_1: "share of line 1's drift that gets past a groin", BYP_2: "share of line 2's drift that gets past a groin", w: 'part of the surf zone inside line 2', x_g: 'where a groin stands',
+  c: 'dune grass cover (0 to 1)', t_g: 'how long the grass has grown', beta: 'how much grass slows erosion', gamma: 'how much grass speeds recovery', m_d: 'grass factor on dune cutting', m_r: 'grass factor on dune regrowth',
+  V: 'volume of a sand fill', sigma: 'how widely a fill is spread', x_n: 'middle of a sand fill', t_n: 'when a fill was placed', x_r: 'where a river mouth is',
+  delta: 'puts it all at one spot or moment', u: 'how fast dumped sand creeps ashore', varepsilon: 'how fast shoreline bumps smooth out', ell: 'distance offshore'
+};
+// wrap each symbol in a TeX string in \class{gs-N}{…} so the page can explain it on hover or tap
+const GS_KEYS = [], GS_ID = {};
+const GREEK = new Set(['theta', 'phi', 'psi', 'omega', 'eta', 'varepsilon', 'sigma', 'delta', 'beta', 'gamma', 'ell']);
+const SKIPARG = new Set(['text', 'begin', 'end', 'color', 'mathrm', 'operatorname', 'class', 'hspace']);
+function gsWrap(key, tex) {
+  if (!SYM[key]) return tex;
+  if (GS_ID[key] === undefined) { GS_ID[key] = GS_KEYS.length; GS_KEYS.push(key); }
+  return `\\class{gs-${GS_ID[key]}}{${tex}}`;
+}
+function tagTeX(src) {
+  let out = '', i = 0;
+  const group = j => { let d = 0, k = j; do { if (src[k] === '{') d++; else if (src[k] === '}') d--; k++; } while (d > 0 && k < src.length); return k; };
+  const sub = j => {                     // a subscript right after a symbol: _x or _{…}
+    if (src[j] !== '_') return [j, ''];
+    if (src[j + 1] === '{') { const k = group(j + 1); return [k, src.slice(j + 2, k - 1)]; }
+    if (src[j + 1] === '\\') { let k = j + 2; while (/[a-zA-Z]/.test(src[k])) k++; return [k, src.slice(j + 1, k)]; }
+    return [j + 2, src[j + 1]];
+  };
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '\\') {
+      let j = i + 1; while (/[a-zA-Z]/.test(src[j] || '')) j++;
+      const name = src.slice(i + 1, j);
+      if (!name) { out += src.slice(i, i + 2); i += 2; continue; }
+      if (name === 'mathrm' && src.startsWith('{BYP}', j)) {
+        const [k, sb] = sub(j + 5); out += gsWrap('BYP' + (sb ? '_' + sb : ''), src.slice(i, k)); i = k; continue;
+      }
+      if (SKIPARG.has(name) && src[j] === '{') { let k = group(j); if (name === 'class' && src[k] === '{') k = group(k); out += src.slice(i, k); i = k; continue; }
+      if (GREEK.has(name)) { const [k, sb] = sub(j); const key = name + (sb ? '_' + sb : ''); out += gsWrap(SYM[key] ? key : name, src.slice(i, k)); i = k; continue; }
+      out += src.slice(i, j); i = j; continue;
+    }
+    if (/[A-Za-z]/.test(ch) && !/[A-Za-z]/.test(src[i - 1] || '')) {
+      if (src.startsWith('TWL', i)) { out += gsWrap('TWL', 'TWL'); i += 3; continue; }
+      let [k, sb] = sub(i + 1); let key = ch + (sb ? '_' + sb.replace(/\s/g, '').replace(/^\{|\}$/g, '') : '');
+      if (src[k] === "'") { key += "'"; k++; }
+      if (sb === 'eq') key = ch + '_eq'; if (sb === 'HW') key = 't_HW';
+      out += SYM[key] ? gsWrap(key, src.slice(i, k)) : (SYM[ch] && !sb ? gsWrap(ch, src.slice(i, k)) : src.slice(i, k)); i = k; continue;
+    }
+    out += ch; i++;
+  }
+  return out;
+}
+// after MathJax draws, give each symbol an invisible box so the whole symbol, not just its thin strokes, answers to the pointer
+function padSyms(root) {
+  (root || document).querySelectorAll('#math g[class*="gs-"]').forEach(g => {
+    if (g.firstChild && g.firstChild.getAttribute && g.firstChild.getAttribute('data-hit')) return;
+    try { const b = g.getBBox(); const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      r.setAttribute('x', b.x - 20); r.setAttribute('y', b.y - 20); r.setAttribute('width', b.width + 40); r.setAttribute('height', b.height + 40);
+      r.setAttribute('fill', 'transparent'); r.setAttribute('data-hit', '1'); g.insertBefore(r, g.firstChild); } catch (e) {}
+  });
+}
+const tagInline = html => html.replace(/\\\((.*?)\\\)/g, (m, t) => '\\(' + tagTeX(t) + '\\)');
 function masterTeX(a) {
   let src = '';
   if (a.river || a.fill) src += col(HX.green, String.raw`+\,\frac{q}{D_1}`);
@@ -1821,7 +1895,7 @@ function masterTeX(a) {
   ];
   const bc = [];
   if (a.groin) bc.push(col(HX.orange, String.raw`Q_i(x_g) = \mathrm{BYP}_i\,Q_i`));
-  if (a.coast) bc.push(col(HX.rock, String.raw`H_b \to K\,H_b`));
+  if (a.coast) bc.push(col(HX.rock, String.raw`H_b \to K_c\,H_b`));
   if (a.seawall) bc.push(col(HX.slate, String.raw`y_1 \ge y_w`));
   if (bc.length) lines.push(String.raw`&\text{with}\;\; ` + bc.join(String.raw`,\;\; `));
   return String.raw`\begin{aligned}` + lines.join(String.raw`\\[4pt]`) + String.raw`\end{aligned}`;
@@ -1880,12 +1954,12 @@ const TERMS = [
     text: 'During a storm the water rises by the surge \\(S\\) and the waves are huge, so the two lines want to be much further apart: sand races from the beach out to line 2 for a few days, building a bar, then slowly comes back.',
     live: [['Surge \\(S\\)', 'surge'], ['Storms so far', 'nstorm']], lock: 'Send a storm' },
   { key: 'tide', c: 'navy', title: 'Tides and storm timing', tag: 'from your storms',
-    tex: String.raw`\eta_T(t) = A\cos\frac{2\pi\,(t-t_{HW})}{12.42\ \mathrm{h}}`,
+    tex: String.raw`\eta_T(t) = A_T\cos\frac{2\pi\,(t-t_{HW})}{12.42\ \mathrm{h}}`,
     text: 'Maine\'s tides rise and fall about 2.6 m twice a day. During a storm the sim follows the tide hour by hour: the same surge on top of high tide reaches meters further up the beach than at low tide, so a storm that peaks at high tide cuts the dune much harder. Between storms the tide averages out.',
-    live: [['Tide height \\(A\\)', 'tideR'], ['Tide now', 'tideNow'], ['Storm peaks at', 'timing']], lock: 'Send a storm' },
+    live: [['Tide amplitude \\(A_T\\)', 'tideR'], ['Tide now', 'tideNow'], ['Storm peaks at', 'timing']], lock: 'Send a storm' },
   { key: 'coast', c: 'rock', title: 'Waves blocked and focused by the coast', tag: 'from your headlands and jetties',
-    tex: String.raw`\begin{gathered}H_b \to K\,H_b\\ K = \underbrace{\left(1-0.8\,S_h\right)}_{\text{blocked}}\;\underbrace{\left(1+0.25\,e^{-d/70\,\mathrm{m}}\right)}_{\text{focused}}\end{gathered}`,
-    text: 'A rocky headland blocks waves coming from its side: in its shadow (\\(S_h \\to 1\\)) the waves are small and the beach is calm, and no sand gets around it (\\(\\mathrm{BYP}=0\\)) until the beach against it builds out to its tip. Waves that hit a headland or long jetty bounce back and add to the incoming waves, so the beach within about 200 m updrift (distance \\(d\\)) gets bigger waves and erodes faster, as beside the Camp Ellis jetty.',
+    tex: String.raw`\begin{gathered}H_b \to K_c\,H_b\\ K_c = \underbrace{\left(1-0.8\,S_h\right)}_{\text{blocked}}\;\underbrace{\left(1+0.25\,e^{-d_h/70\,\mathrm{m}}\right)}_{\text{focused}}\end{gathered}`,
+    text: 'A rocky headland blocks waves coming from its side: in its shadow (\\(S_h \\to 1\\)) the waves are small and the beach is calm, and no sand gets around it (\\(\\mathrm{BYP}=0\\)) until the beach against it builds out to its tip. Waves that hit a headland or long jetty bounce back and add to the incoming waves, so the beach within about 200 m updrift (distance \\(d_h\\)) gets bigger waves and erodes faster, as beside the Camp Ellis jetty.',
     live: [['Headlands', 'nhead'], ['Biggest wave boost', 'kmax'], ['Calmest spot', 'kd']], lock: 'Add a headland or a jetty' },
   { key: 'slr', c: 'teal', title: 'Sea-level rise (Bruun rule)', tag: 'from the sea-level slider',
     tex: String.raw`\frac{\partial y_{1,2}}{\partial t} \mathrel{+}= -\frac{W_*}{h_*+B}\,\frac{d\eta}{dt}`,
@@ -1898,14 +1972,25 @@ const HIDDEN_TERMS = new Set();   // math cards folded with Hide
 function typeset(els) {
   if (window.MathJax && MathJax.typesetPromise) { MathJax.typesetClear(els); return MathJax.typesetPromise(els).catch(() => {}); }
 }
+// the legend lists only the symbols of the parts that are on, unless Show all is pressed
+let GLOSS_ALL = false;
+function filterGloss(a) {
+  let hid = 0;
+  document.querySelectorAll('.glossary [data-t]').forEach(el => {
+    const on = GLOSS_ALL || el.dataset.t.split(' ').some(k => a[k]);
+    el.hidden = !on; if (!on && el.tagName !== 'DD') hid++;
+  });
+  const b = $('glossAll'); if (b) { b.textContent = GLOSS_ALL ? 'Only what\u2019s on' : (hid ? `Show all (${hid} more)` : 'Show all'); b.setAttribute('aria-pressed', GLOSS_ALL); }
+}
 function refreshTerms(flash) {
   const a = activeSet();
+  filterGloss(a);
   const sig = JSON.stringify(a);
   if (sig === lastSig && !flash) return;
   const prev = lastSig ? JSON.parse(lastSig) : {};
   lastSig = sig;
   const master = $('master');
-  renderMaster(masterTeX(a));
+  renderMaster(tagTeX(masterTeX(a)));
   if (!firstBuild) { master.classList.remove('flash'); void master.offsetWidth; master.classList.add('flash'); }
   const core = $('termsCore'), extra = $('termsExtra'), pCore = $('partsCore'), pExtra = $('partsExtra');
   core.innerHTML = ''; extra.innerHTML = ''; pCore.innerHTML = ''; pExtra.innerHTML = '';
@@ -1915,10 +2000,10 @@ function refreshTerms(flash) {
     const el = document.createElement('article'); el.className = 'term'; el.id = 'term-' + t.key; el.dataset.key = t.key; el.style.setProperty('--c', COLVAR[t.c]);
     if (on) {
       if (!firstBuild && !t.core && !prev[t.key]) el.classList.add('new');
-      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${t.tag}</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${t.tex}\\]</div><p class="desc">${t.text}</p><button type="button" class="desc-more" hidden>more ▸</button><dl class="live">${t.live.map(([k, id]) => `<div><dt>${k}</dt><dd data-live="${id}">–</dd></div>`).join('')}</dl>`;
+      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${t.tag}</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${tagTeX(t.tex)}\\]</div><p class="desc">${tagInline(t.text)}</p><button type="button" class="desc-more" hidden>more ▸</button><dl class="live">${t.live.map(([k, id]) => `<div><dt>${k}</dt><dd data-live="${id}">–</dd></div>`).join('')}</dl>`;
     } else {
       el.classList.add('locked-card');
-      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${ic('lock')} not on yet</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${t.tex}\\]</div><p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
+      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${ic('lock')} not on yet</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${tagTeX(t.tex)}\\]</div><p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
     }
     if (HIDDEN_TERMS.has(t.key)) el.classList.add('folded');
     (t.core ? core : extra).appendChild(el);
@@ -1932,7 +2017,7 @@ function refreshTerms(flash) {
   onList.concat(offList).forEach(li => pExtra.appendChild(li));
   firstBuild = false;
   const done = typeset([core, extra, document.querySelector('.math-head'), document.querySelector('.glossary')]);
-  checkDescs(); if (done && done.then) done.then(checkDescs);
+  checkDescs(); if (done && done.then) done.then(() => { checkDescs(); padSyms(); });
   updateLive();
 }
 // Hide folds a card down to its title and its on/off tag (HIDDEN_TERMS, above refreshTerms, keeps the choice when the cards are rebuilt)
@@ -1943,6 +2028,41 @@ document.addEventListener('click', e => {
   b.textContent = f ? 'Show ▸' : 'Hide ▾'; b.setAttribute('aria-expanded', !f);
   if (!f) checkDescs();
 });
+// hover over (or tap) a symbol in any equation to see what it means
+(function () {
+  const tipEl = document.createElement('div'); tipEl.className = 'sym-tip'; tipEl.hidden = true; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
+  const find = t => t && t.closest ? t.closest('[class*="gs-"]') : null;
+  const show = (g, x, y) => {
+    const m = /gs-(\d+)/.exec(g.getAttribute('class') || ''); if (!m) return;
+    const key = GS_KEYS[+m[1]]; tipEl.textContent = SYM[key]; tipEl.hidden = false;
+    const r = tipEl.getBoundingClientRect();
+    tipEl.style.left = Math.min(window.innerWidth - r.width - 8, Math.max(8, x - r.width / 2)) + 'px';
+    tipEl.style.top = Math.max(8, y - r.height - 12) + 'px';
+    document.querySelectorAll('.gs-on').forEach(e => e.classList.remove('gs-on')); g.classList.add('gs-on');
+  };
+  const hide = () => { tipEl.hidden = true; document.querySelectorAll('.gs-on').forEach(e => e.classList.remove('gs-on')); };
+  // find the symbol by its box, not by its ink: inside a symbol's box (padded 4 px) wins, the smallest box first;
+  // otherwise the nearest symbol within 10 px. So the gaps inside and around letters still count.
+  const pick = (x, y, target) => {
+    const box = target && target.closest ? target.closest('#master, .term .tex, .term .desc, .term .live') : null; if (!box) return null;
+    let best = null, bestScore = Infinity;
+    box.querySelectorAll('g[class*="gs-"]').forEach(g => {
+      const r = g.getBoundingClientRect(); if (!r.width) return;
+      const dx = Math.max(r.left - 4 - x, 0, x - r.right - 4), dy = Math.max(r.top - 4 - y, 0, y - r.bottom - 4), d = Math.hypot(dx, dy);
+      const score = d === 0 ? -1e6 + r.width * r.height : d;
+      if (d <= 10 && score < bestScore) { bestScore = score; best = g; }
+    });
+    return best;
+  };
+  const math = $('math'); let cur = null, raf = 0, lx = 0, ly = 0, lt = null;
+  const update = () => { raf = 0; const g = pick(lx, ly, lt); if (g === cur) return; cur = g; if (g) { const r = g.getBoundingClientRect(); show(g, r.left + r.width / 2, r.top); } else hide(); };
+  math.addEventListener('mousemove', e => { lx = e.clientX; ly = e.clientY; lt = e.target; if (!raf) raf = requestAnimationFrame(update); });
+  math.addEventListener('mouseleave', () => { cur = null; hide(); });
+  math.addEventListener('click', e => { const g = pick(e.clientX, e.clientY, e.target); if (g) { cur = g; const r = g.getBoundingClientRect(); show(g, r.left + r.width / 2, r.top); e.stopPropagation(); } });
+  document.addEventListener('click', e => { if (!pick(e.clientX, e.clientY, e.target)) { cur = null; hide(); } });
+  window.addEventListener('scroll', () => { cur = null; hide(); }, { passive: true });
+  $('glossAll').addEventListener('click', () => { GLOSS_ALL = !GLOSS_ALL; filterGloss(activeSet()); });
+})();
 // each card's description shows two lines; "more" opens the rest (like the beach notes)
 function checkDescs() {
   requestAnimationFrame(() => document.querySelectorAll('#math .term').forEach(card => {
@@ -1961,7 +2081,7 @@ let masterSrc = '';
 function renderMaster(tex) {
   masterSrc = tex; const el = $('master');
   if (window.MathJax && MathJax.tex2svgPromise) {
-    MathJax.tex2svgPromise(tex, { display: true }).then(node => { if (masterSrc === tex) { el.innerHTML = ''; el.appendChild(node); } }).catch(() => { el.innerHTML = '<div class="tex-fallback"></div>'; el.firstChild.textContent = tex; });
+    MathJax.tex2svgPromise(tex, { display: true }).then(node => { if (masterSrc === tex) { el.innerHTML = ''; el.appendChild(node); padSyms(el); } }).catch(() => { el.innerHTML = '<div class="tex-fallback"></div>'; el.firstChild.textContent = tex; });
   } else { el.innerHTML = '<div class="tex-fallback">Loading equations…</div>'; }
 }
 window.__mjReady = () => { renderMaster(masterSrc); typeset([$('termsCore'), $('termsExtra'), document.querySelector('.math-head'), document.querySelector('.glossary')]); };

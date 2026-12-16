@@ -578,3 +578,24 @@ body.fs-lock { overflow: hidden; }
 .wg-sliders .speed-row .wave-speed { grid-column: 2 / -1; text-align: center; align-self: baseline; }
 .wg-sliders .speed-line { grid-column: 1 / -1; margin: 2px 0 0; text-align: center; font-family: var(--body); font-size: var(--t-cap); font-weight: 400; color: var(--muted); line-height: 1.4; }
 .wg-sliders .speed-line span { white-space: nowrap; }
+.gloss-h { margin: 14px 0 2px; font-size: var(--t-cap); font-weight: 800; color: var(--accent); letter-spacing: .02em; }
+.gloss-card .gloss-h:first-of-type { margin-top: 6px; }
+.glossary dl { grid-template-columns: 7.4em minmax(0, 1fr); }
+.glossary dt { overflow: hidden; }
+.gloss-key { margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px; background: var(--accent-bg); font-size: var(--t-cap); line-height: 1.6; color: var(--ink); }
+.gloss-key b { color: var(--accent); margin-right: 4px; }
+.glossary dl { grid-template-columns: 5.2em minmax(0, 1fr); gap: 7px 12px; }
+.glossary dd { color: var(--ink); }
+.glossary .gsub { display: block; margin-top: 2px; font-size: var(--t-cap); color: var(--muted); line-height: 1.55; }
+.glossary .gsub span { white-space: nowrap; }
+.glossary dl { grid-template-columns: 4.6em minmax(0, 1fr); gap: 8px 10px; }
+.gloss-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gloss-all { border: 1px solid var(--line); background: var(--panel); color: var(--accent); border-radius: 8px; padding: 3px 10px; font: 700 var(--t-cap) var(--body); cursor: pointer; white-space: nowrap; }
+.gloss-all:hover { border-color: var(--accent); }
+.gloss-tip { margin: 4px 0 0; font-size: var(--t-cap); color: var(--muted); }
+#math [class*="gs-"] { cursor: help; }
+#math [class*="gs-"].gs-on, #math [class*="gs-"]:hover { opacity: .65; }
+.sym-tip { position: fixed; z-index: 50; max-width: 260px; padding: 6px 10px; border-radius: 8px; background: rgba(38, 52, 59, .94); color: #fff; font: 600 var(--t-cap) var(--body); line-height: 1.4; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+.glossary [data-t][hidden] { display: none !important; }
+.glossary .gsub span:not([hidden]) ~ span:not([hidden])::before { content: '· '; }
+.glossary .gsub:not(:has(span:not([hidden]))) { display: none; }
