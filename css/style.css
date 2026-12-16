@@ -1,7 +1,7 @@
 :root {
   /* type scale: captions, controls, reading text, box headings, big numbers */
   --t-cap: 13px; --t-ui: 15px; --t-body: 15px; --t-sub: 16px; --t-h3: 18px; --t-h2: 24px; --t-h1: clamp(24px, 2.4vw, 30px);
-  /* every colour comes from the beach picture: paper and sand, sage land, sea, tan rock, and the roofs */
+  /* every color comes from the beach picture: paper and sand, sage land, sea, tan rock, and the roofs */
   --bg: #f6f0e1; --panel: #fcf9f1; --panel-2: #f2ead7; --ink: #26343b; --muted: #5b6668; --line: #e4d8bc; --chip: #ebe1c8;
   --accent: #2f6a73; --accent-ink: #ffffff; --accent-bg: #d9e9e6;
   --orange: #b0563f; --green: #5a7a4a; --amber: #a87a22; --purple: #8a6a7e; --slate: #6b7578; --teal: #2f6a73; --grass: #6f8f4e; --blue: #4f7f9c;
@@ -18,7 +18,7 @@
     color-scheme: dark;
     --bg: #1e1b17; --panel: #28241f; --panel-2: #23201b; --ink: #f1e7d3; --muted: #b8ab92; --line: #3b342b; --chip: #322c24;
     --accent: #9fcac6; --accent-ink: #14201f; --accent-bg: #2a3532;
-    --orange: #e3866c; --green: #74c39b; --amber: #ddb05e; --purple: #b9a0d8; --slate: #a5b0b6; --teal: #7fbcc2; --grass: #a3c07f; --blue: #8fb3d6;
+    --orange: #e2967c; --green: #aac78b; --amber: #e2b860; --purple: #c9a9bd; --slate: #b3ad9f; --teal: #9fcac6; --grass: #a9c08a; --blue: #9db9cf;
     --shadow: 0 1px 3px rgba(0,0,0,.4);
   }
 }
@@ -26,7 +26,7 @@
   color-scheme: dark;
   --bg: #1e1b17; --panel: #28241f; --panel-2: #23201b; --ink: #f1e7d3; --muted: #b8ab92; --line: #3b342b; --chip: #322c24;
   --accent: #9fcac6; --accent-ink: #14201f; --accent-bg: #2a3532;
-  --orange: #e3866c; --green: #74c39b; --amber: #ddb05e; --purple: #b9a0d8; --slate: #a5b0b6; --teal: #7fbcc2; --grass: #a3c07f; --blue: #8fb3d6;
+  --orange: #e2967c; --green: #aac78b; --amber: #e2b860; --purple: #c9a9bd; --slate: #b3ad9f; --teal: #9fcac6; --grass: #a9c08a; --blue: #9db9cf;
   --shadow: 0 1px 3px rgba(0,0,0,.4);
 }
 * { box-sizing: border-box; }
@@ -477,3 +477,35 @@ body.fs-lock { overflow: hidden; }
 /* Start and Pause share one width, so swapping them never nudges the bar */
 .ctlbar .btn.go, .ctlbar .btn.stop { width: 112px; padding: 0 10px; }
 @media (max-width: 900px) { .ctlbar .btn.go, .ctlbar .btn.stop { width: auto; flex: 1 1 auto; } }
+@media (min-width: 901px) { .gbtn { padding: 0 11px; gap: 7px; } .ctlbar .speedrow { gap: 7px; margin-left: 2px; } }
+/* line icons in place of emoji: they take the color of the text around them */
+.ic { width: 17px; height: 17px; flex: none; vertical-align: -3px; }
+.mode-row button, .subrow .seg button, .btn, .theme-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.mode-row button .ic { width: 16px; height: 16px; }
+.mode-row button:not([aria-pressed="true"]) .ic { color: var(--sc); }
+.theme-seg .ic { width: 16px; height: 16px; }
+.chal .ce { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-bg); color: var(--accent); }
+.chal .ce .ic { width: 22px; height: 22px; }
+.chal .cs { display: inline-flex; align-items: center; gap: 4px; }
+.term .tag .ic { width: 13px; height: 13px; vertical-align: -2px; }
+.ov-hint .point { color: var(--accent); }
+.ov-hint .point .ic { width: 22px; height: 22px; }
+.ov-fsbar button .ic { width: 15px; height: 15px; }
+.confetti { width: 9px; height: 14px; border-radius: 2px; font-size: 0; }
+/* sea-level rise stands out: its own sea-tinted card */
+.row.slr-row { grid-template-columns: 118px minmax(0, 1fr) 84px; padding: 12px 14px; margin-top: 4px; border-radius: 12px; background: var(--accent-bg); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.row.slr-row label { font-weight: 800; color: var(--accent); font-size: var(--t-sub); }
+.row.slr-row output { font-weight: 800; font-size: var(--t-sub); color: var(--ink); }
+.row.slr-row input { height: 24px; accent-color: var(--accent); }
+/* the wave dial: bigger, the whole upper half circle, and colors that read in both themes */
+.dial-wrap { grid-template-columns: 240px minmax(0, 1fr); }
+#dial { max-width: 240px; }
+#dial .sea { fill: #b4d6d7; opacity: 1; }
+#dial .sand { fill: #efdcab; }
+#dial .arc { stroke: rgba(255, 255, 255, .7); stroke-width: 10; }
+#dial .tick { stroke: #4d6a70; opacity: .7; }
+#dial .lbl { fill: #26343b; font: 800 13px var(--body); paint-order: stroke; stroke: rgba(255, 255, 255, .75); stroke-width: 3px; }
+#dial .arrow { stroke: #2f6a73; }
+#dial .knob { fill: #2f6a73; stroke: #fff; }
+#dial .crest { stroke: #2f6a73; opacity: .5; }
+@media (max-width: 420px) { .dial-wrap { grid-template-columns: 1fr; } }

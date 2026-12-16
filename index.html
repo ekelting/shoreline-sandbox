@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612151946">
-<script src="js/mathjax-config.js?v=202612151946"></script>
+<link rel="stylesheet" href="css/style.css?v=202612152013">
+<script src="js/mathjax-config.js?v=202612152013"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js" async></script>
 
 </head>
@@ -47,13 +47,13 @@
         <div class="ov ov-fsbar" id="fsBar">
           <button type="button" id="fsPlay" aria-label="Start or pause"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span></button>
           <button type="button" id="fsFF" aria-label="Forward one month"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1.5v11L8 7z M8 1.5v11L15 7z" fill="currentColor"/></svg><span>+1 month</span></button>
-          <button type="button" id="fsNor" aria-label="Send a nor'easter">🌬️<span>Storm</span></button>
+          <button type="button" id="fsNor" aria-label="Send a nor'easter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13A4 4 0 0 1 6 5a5 5 0 0 1 9 1a3.5 3.5 0 0 1 0 7z"/><path d="M9 14l-2 4M13 14l-2 4"/></svg><span>Storm</span></button>
           <button type="button" id="fsExit" aria-label="Exit full screen">✕<span>Exit</span></button>
         </div>
-        <div class="ov ov-rotate" id="fsRotate">📱 Turn your phone sideways for a bigger beach</div>
+        <div class="ov ov-rotate" id="fsRotate">Turn your phone sideways for a bigger beach</div>
         <div class="ov ov-storm" id="stormBanner" hidden></div>
-        <div class="ov ov-hint" id="hint">🏖️ A straight, sandy beach with nothing on it yet.<br><b>Try it: pick 🪨 Groin in Build, then click the sand here</b><br><span class="point" aria-hidden="true">👇</span></div>
-        <div class="ov ov-welcome" id="welcome" hidden><b>👋 New here?</b><ol><li data-step="place">① Pick a beach</li><li data-step="start">② Press Start</li><li data-step="storm">③ Send a storm</li></ol><button type="button" id="tourBtn">Show me around</button><button type="button" class="x" id="welcomeX" aria-label="Close the tips">✕</button></div>
+        <div class="ov ov-hint" id="hint">A straight, sandy beach with nothing on it yet.<br><b>Try it: open Hard fixes, pick Groin, then click the sand here</b><br><span class="point" aria-hidden="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v13M5 11l5 5 5-5"/></svg></span></div>
+        <div class="ov ov-welcome" id="welcome" hidden><b>New here?</b><ol><li data-step="place">① Pick a beach</li><li data-step="start">② Press Start</li><li data-step="storm">③ Send a storm</li></ol><button type="button" id="tourBtn">Show me around</button><button type="button" class="x" id="welcomeX" aria-label="Close the tips">✕</button></div>
         <div class="ov ov-chal" id="chalBanner" hidden></div>
         <div class="ov ov-modal" id="chalModal" hidden></div>
         <div class="ov ov-tip" id="tip" hidden></div>
@@ -99,11 +99,11 @@
     <h2 id="hTools">Look</h2>
     <div class="toolbar" role="toolbar" aria-label="Tools" id="toolbar"></div>
     <div class="tool-extras">
-        <div class="tsl-wrap"><label class="tsl" for="vol">🚚 Sand fill size <output id="volo" for="vol"></output></label>
+        <div class="tsl-wrap"><label class="tsl" for="vol">Sand fill size <output id="volo" for="vol"></output></label>
         <input type="range" id="vol" min="50000" max="500000" step="25000"></div>
-        <div class="tsl-wrap x-only"><label class="tsl" for="rw">🏞️ River width <output id="rwo" for="rw"></output></label>
+        <div class="tsl-wrap x-only"><label class="tsl" for="rw">River width <output id="rwo" for="rw"></output></label>
         <input type="range" id="rw" min="20" max="200" step="5"></div>
-        <div class="tsl-wrap x-only"><label class="tsl" for="rq">🟫 River sand <output id="rqo" for="rq"></output></label>
+        <div class="tsl-wrap x-only"><label class="tsl" for="rq">River sand <output id="rqo" for="rq"></output></label>
         <input type="range" id="rq" min="0" max="120000" step="2000"></div>
       </div>
     <div class="tool-hint" id="toolHint"></div>
@@ -133,29 +133,29 @@
         <h2 id="hWaves">Waves and seasons</h2>
         <div class="modes" id="modeSeg" role="group" aria-label="Wave climate">
           <div class="mode-row seasons">
-            <button data-mode="winter" style="--sc:#4f7f9c">❄️ Winter</button>
-            <button data-mode="spring" style="--sc:#6f8f63">🌷 Spring</button>
-            <button data-mode="summer" style="--sc:#d4a245">☀️ Summer</button>
-            <button data-mode="fall" style="--sc:#c46a54">🍂 Fall</button>
+            <button data-mode="winter" style="--sc:#4f7f9c"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v16M3 6l14 8M17 6L3 14"/></svg>Winter</button>
+            <button data-mode="spring" style="--sc:#6f8f63"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 18V9"/><path d="M10 10C10 6 7 4 3 4c0 4 3 6 7 6z"/><path d="M10 9c0-3 2-5 6-5 0 3-2 5-6 5z"/></svg>Spring</button>
+            <button data-mode="summer" style="--sc:#d4a245"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>Summer</button>
+            <button data-mode="fall" style="--sc:#c46a54"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16C4 8 9 4 16 4c0 7-4 12-12 12z"/><path d="M4 16l7-7"/></svg>Fall</button>
           </div>
           <div class="mode-row">
-            <button data-mode="cycle" style="--sc:#2f6a73">🔁 Year-round</button>
-            <button data-mode="custom" class="x-only" style="--sc:#8f979a">🎛️ Custom</button>
+            <button data-mode="cycle" style="--sc:#2f6a73"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 0-11-2"/><path d="M4 2v4h4"/><path d="M4 12a6 6 0 0 0 11 2"/><path d="M16 18v-4h-4"/></svg>Year-round</button>
+            <button data-mode="custom" class="x-only" style="--sc:#8f979a"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="1.8" fill="currentColor"/><circle cx="13" cy="10" r="1.8" fill="currentColor"/><circle cx="8" cy="15" r="1.8" fill="currentColor"/></svg>Custom</button>
           </div>
         </div>
         <p class="note" id="modeNote"></p>
         <div class="dial-wrap x-only">
-          <svg id="dial" viewBox="0 0 220 132" role="slider" tabindex="0" aria-label="Wave direction" aria-valuemin="-75" aria-valuemax="75">
-            <rect class="sea" x="0" y="0" width="220" height="114" rx="10"/>
-            <path class="arc" d="M 23.4 62 A 90 90 0 0 1 196.6 62"/>
+          <svg id="dial" viewBox="0 0 240 150" role="slider" tabindex="0" aria-label="Wave direction" aria-valuemin="-75" aria-valuemax="75">
+            <rect class="sea" x="0" y="0" width="240" height="132" rx="12"/>
+            <path class="arc" d="M 24 128 A 96 96 0 0 1 216 128"/>
             <g id="dialTicks"></g>
-            <rect class="sand" x="4" y="114" width="212" height="16" rx="4"/>
-            <text class="lbl" id="dlL" x="8" y="108">N</text>
-            <text class="lbl" id="dlC" x="110" y="12" text-anchor="middle">E</text>
-            <text class="lbl" id="dlR" x="212" y="108" text-anchor="end">S</text>
+            <rect class="sand" x="4" y="130" width="232" height="18" rx="5"/>
+            <text class="lbl" id="dlL" x="8" y="122">N</text>
+            <text class="lbl" id="dlC" x="120" y="15" text-anchor="middle">E</text>
+            <text class="lbl" id="dlR" x="232" y="122" text-anchor="end">S</text>
             <g id="dialCrests"></g>
             <line class="arrow" id="dialArrow" x1="0" y1="0" x2="0" y2="0"/>
-            <path id="dialHead" fill="var(--blue)" d=""/>
+            <path id="dialHead" fill="#2f6a73" d=""/>
             <circle class="knob" id="dialKnob" r="9" cx="110" cy="22"/>
           </svg>
           <div class="dial-read">
@@ -169,14 +169,15 @@
       </section>
       <section class="ctl" aria-labelledby="hWx">
         <h2 id="hWx">Storms and sea level</h2>
-        <p class="sub">A few days of big waves and high water. Time slows down so you can watch. Send a nor'easter from the bar under the beach, or a rarer, stronger tropical storm here.</p>
+        <p class="sub">A few days of big waves and high water. Time slows down so you can watch. A nor'easter is Maine's usual winter storm; a tropical storm is rarer and comes from the south.</p>
         <div class="btns">
-                    <button class="btn storm trop" id="btnTropical">🌀 Send a tropical storm</button>
+                    <button class="btn storm" id="btnNoreaster2" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13A4 4 0 0 1 6 5a5 5 0 0 1 9 1a3.5 3.5 0 0 1 0 7z"/><path d="M9 14l-2 4M13 14l-2 4"/></svg>Send a nor'easter</button>
+          <button class="btn storm trop" id="btnTropical"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10a1 1 0 1 1 1 1a3 3 0 1 1 2-4a5 5 0 1 1-7 6"/><path d="M15 3.5c-1.5.5-2.5 1.5-3 3M5 16.5c1.5-.5 2.5-1.5 3-3"/></svg>Send a tropical storm</button>
         </div>
-        <div class="subrow x-only"><span>Storm peaks at</span><div class="seg" id="timingSeg" role="group" aria-label="Storm timing"><button type="button" data-timing="high">🌕 High tide</button><button type="button" data-timing="random">🎲 Random</button><button type="button" data-timing="low">🌑 Low tide</button></div></div>
+        <div class="subrow x-only"><span>Storm peaks at</span><div class="seg" id="timingSeg" role="group" aria-label="Storm timing"><button type="button" data-timing="high"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6" fill="currentColor"/></svg>High tide</button><button type="button" data-timing="random"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="12" height="12" rx="2.5"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/><circle cx="12.5" cy="12.5" r="1" fill="currentColor"/><circle cx="12.5" cy="7.5" r="1" fill="currentColor"/><circle cx="7.5" cy="12.5" r="1" fill="currentColor"/></svg>Random</button><button type="button" data-timing="low"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6"/></svg>Low tide</button></div></div>
         <div class="row x-only"><label for="tide">Tide height</label><input type="range" id="tide" min="0" max="2.5" step="0.1"><output id="tideo" for="tide"></output></div>
         <p class="note x-only">Maine's tides rise and fall about 2.6&nbsp;m twice a day. The same storm can do much more damage when it peaks at high tide.</p>
-        <div class="row"><label for="slr">Sea-level rise</label><input type="range" id="slr" min="0" max="20" step="0.5"><output id="slro" for="slr"></output></div>
+        <div class="row slr-row"><label for="slr">Sea-level rise</label><input type="range" id="slr" min="0" max="20" step="0.5"><output id="slro" for="slr"></output></div>
         <p class="note x-only">Portland, Maine's tide gauge has recorded roughly 2&nbsp;mm/yr since 1912. Try 10–15&nbsp;mm/yr for late-century projections.</p>
       </section>
       </div>
@@ -186,12 +187,12 @@
         <h2 id="hChal">Challenges</h2>
         <p class="sub">Pick a goal. Each one loads a beach and runs the clock.</p>
         <div class="chal-list" id="chalList"></div>
-        <details class="exp-more x-only"><summary>🧪 Experiments</summary>
+        <details class="exp-more x-only"><summary>Experiments</summary>
         <div class="exp">
-          <button data-exp="groins"><b>🪨 Groin field in winter</b><span>Four groins, steady winter waves from the northeast. Sand piles against the north side of each one.</span></button>
-          <button data-exp="jetty"><b>⚓ River-mouth jetty</b><span>A long jetty beside a river. Sand piles up on one side and the other side starves.</span></button>
-          <button data-exp="salient"><b>🏝️ Breakwater salient</b><span>Waves straight on, breakwater offshore. The beach grows a bump toward it.</span></button>
-          <button data-exp="squeeze"><b>🧱 Seawall squeeze</b><span>Fast sea-level rise against a seawall, downdrift of a groin. The dry beach disappears.</span></button>
+          <button data-exp="groins"><b>Groin field in winter</b><span>Four groins, steady winter waves from the northeast. Sand piles against the north side of each one.</span></button>
+          <button data-exp="jetty"><b>River-mouth jetty</b><span>A long jetty beside a river. Sand piles up on one side and the other side starves.</span></button>
+          <button data-exp="salient"><b>Breakwater salient</b><span>Waves straight on, breakwater offshore. The beach grows a bump toward it.</span></button>
+          <button data-exp="squeeze"><b>Seawall squeeze</b><span>Fast sea-level rise against a seawall, downdrift of a groin. The dry beach disappears.</span></button>
         </div>
         </details>
       </section>
@@ -199,7 +200,7 @@
     <div class="pane" role="tabpanel" id="pane-how" aria-labelledby="tab-how" hidden>
       <div class="about">
     <details class="about-box" open>
-      <summary><h2>🔬 How the model works</h2></summary>
+      <summary><h2>How the model works</h2></summary>
       <p>This is a <b>two-line model</b> (Bakker, 1968), a step up from the classic one-line model of Pelnard-Considère (1956). It follows two lines along the beach: the shoreline, and an offshore depth contour about 2.5&nbsp;m deep (the dotted line in the sea). Each line moves back and forth as sand flows along the shore, and sand also moves between them: storms pull it off the beach onto an offshore bar, and calm waves bring it back. Short groins block only the inner line; long ones block both.</p>
       <p>Waves that arrive at an angle drive a current in the surf zone that carries sand along the beach. Where that flow speeds up, the beach loses sand and retreats; where it slows down (behind a groin, in the calm lee of a breakwater) the beach builds out. Sea-level rise shifts the whole profile landward (the Bruun rule).</p>
       <p><b>Refraction and diffraction.</b> The sim computes the wave crests over the whole sea bed by solving the eikonal equation for the wave phase, with the water depth from the two lines and the wave speed from linear wave theory. Crests slow down and bend to face the shore in shallow water (refraction), and wrap around the ends of structures into their shadows (diffraction). The wave angle where they break drives the sand, so salients behind breakwaters and the calm lee of groins come from the waves themselves.</p>
@@ -209,18 +210,18 @@
       <p>The sim solves the shoreline equations with finite differences on 150 cells, each 10&nbsp;m long, taking hundreds of small time steps per second, and recomputes the wave field on a 5&nbsp;m grid (about 42,000 points) four times a second with a fast-sweeping solver.</p>
     </details>
     <details class="about-box">
-      <summary><h2>🤔 What it leaves out</h2></summary>
+      <summary><h2>What it leaves out</h2></summary>
       <ul>
         <li>Line models assume gently curving shorelines. Where a shoreline turns sharply (the sides of a tombolo, say) the sim caps the wave angle used for sand transport at 45° and lets over-steep stretches slump sideways, so tombolos and salients come out smooth and a little broader than a detailed 2D model would give.</li>
         <li>The wave field uses geometric (ray) optics: refraction and the bending of crests around obstacles are included, but wave heights in shadows use a simpler sheltering factor, and the sea bed is idealized from two contour lines.</li>
         <li>Wave conditions are monthly averages rather than real, hour-by-hour sea states, so drift rates are on the high side.</li>
-        <li>Dunes and overwash are simplified to one number per 10&nbsp;m of beach; tidal inlets, rip currents, and wave reflection off seawalls are not modelled.</li>
+        <li>Dunes and overwash are simplified to one number per 10&nbsp;m of beach; tidal inlets, rip currents, and wave reflection off seawalls are not modeled.</li>
         <li>The season climate is illustrative: winter swell from the east–northeast, calm summers with south–southeast swell, shaped by the UNE Camp Ellis buoy record and NOAA buoy 44007.</li>
       </ul>
       <p>Use it to build intuition, not to forecast a real beach.</p>
     </details>
     <details class="about-box">
-      <summary><h2>📚 Sources</h2></summary>
+      <summary><h2>Sources</h2></summary>
       <ol>
         <li>Pelnard-Considère, R. (1956). Essai de théorie de l'évolution des formes de rivage en plages de sable et de galets. <i>4èmes Journées de l'Hydraulique</i>.</li>
         <li>Bakker, W.T. (1968). The dynamics of a coast with a groyne system. <i>Proc. 11th Coastal Eng. Conf.</i>; Bakker, Klein Breteler &amp; Roos (1970), <i>Proc. 12th Coastal Eng. Conf.</i>, ch. 64 (groin sheltering and diffraction).</li>
@@ -249,9 +250,9 @@
     <div class="pane" role="tabpanel" id="pane-math" aria-labelledby="tab-math" hidden>
       <section class="mathsec collapsed x-only" id="math" aria-labelledby="hMath">
     <div class="math-head">
-      <div class="math-title"><h2 id="hMath">🧮 The math behind your beach</h2>
+      <div class="math-title"><h2 id="hMath">The math behind your beach</h2>
       <button class="btn math-toggle" id="mathToggle" type="button" aria-expanded="false" aria-controls="mathBody"><span class="chev" aria-hidden="true">▾</span> <span class="lbl">Show the math</span></button></div>
-      <p>The model tracks the shoreline \(y_1\) and an offshore contour \(y_2\) at every spot \(x\) along the beach as time \(t\) passes. Some parts of the equation are always working; others switch on when you build something, add sand, or change the weather. New parts appear in colour.</p>
+      <p>The model tracks the shoreline \(y_1\) and an offshore contour \(y_2\) at every spot \(x\) along the beach as time \(t\) passes. Some parts of the equation are always working; others switch on when you build something, add sand, or change the weather. New parts appear in color.</p>
     </div>
     <div class="math-body" id="mathBody" hidden>
     <div class="math-top">
@@ -260,15 +261,15 @@
           <div class="mc-label">The equation right now</div>
           <div class="master" id="master"></div>
         </div>
-        <h3 class="mgroup-h">✅ Always on <span>the core of every beach</span></h3>
+        <h3 class="mgroup-h">Always on <span>the core of every beach</span></h3>
         <div class="terms" id="termsCore"></div>
       </div>
       <div class="math-right">
       <div class="parts-card">
         <div class="mc-label">What's in it</div>
         <div class="parts-cols" id="parts">
-          <div><div class="parts-h">✅ Always on</div><ul class="parts" id="partsCore"></ul></div>
-          <div><div class="parts-h">✨ Added by you</div><ul class="parts" id="partsExtra"></ul></div>
+          <div><div class="parts-h">Always on</div><ul class="parts" id="partsCore"></ul></div>
+          <div><div class="parts-h">Added by you</div><ul class="parts" id="partsExtra"></ul></div>
         </div>
         <p class="parts-key"><i></i> faded, dashed = not switched on yet</p>
 
@@ -298,7 +299,7 @@
         </div>
       </div>
     </div>
-    <h3 class="mgroup-h">✨ Added by you <span>switch these on from the beach</span></h3>
+    <h3 class="mgroup-h">Added by you <span>switch these on from the beach</span></h3>
     <div class="terms" id="termsExtra"></div>
     </div>
   </section>
@@ -320,13 +321,13 @@
 
   <footer class="foot">
     <span>Shoreline Sandbox · a two-line shoreline model with Maine beach presets.</span>
-    <span class="theme-pick">Colours <div class="seg theme-seg" id="themeSeg" role="group" aria-label="Colour theme">
-        <button type="button" data-theme-set="light" title="Light"><span aria-hidden="true">☀️</span><span class="sr">Light</span></button>
-        <button type="button" data-theme-set="dark" title="Dark"><span aria-hidden="true">🌙</span><span class="sr">Dark</span></button>
+    <span class="theme-pick">Colors <div class="seg theme-seg" id="themeSeg" role="group" aria-label="Color theme">
+        <button type="button" data-theme-set="light" title="Light"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg><span class="sr">Light</span></button>
+        <button type="button" data-theme-set="dark" title="Dark"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8z"/></svg><span class="sr">Dark</span></button>
         <button type="button" data-theme-set="auto" title="Match my device"><span aria-hidden="true">Auto</span><span class="sr"> theme</span></button>
       </div></span>
   </footer>
 </div>
-<script src="js/sandbox.js?v=202612151946"></script>
+<script src="js/sandbox.js?v=202612152013"></script>
 </body>
 </html>

@@ -1,5 +1,7 @@
 (() => {
 'use strict';
+const ICONS = {'snow': '<path d="M10 2v16M3 6l14 8M17 6L3 14"/>', 'sprout': '<path d="M10 18V9"/><path d="M10 10C10 6 7 4 3 4c0 4 3 6 7 6z"/><path d="M10 9c0-3 2-5 6-5 0 3-2 5-6 5z"/>', 'sun': '<circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/>', 'leaf': '<path d="M4 16C4 8 9 4 16 4c0 7-4 12-12 12z"/><path d="M4 16l7-7"/>', 'cycle': '<path d="M16 8a6 6 0 0 0-11-2"/><path d="M4 2v4h4"/><path d="M4 12a6 6 0 0 0 11 2"/><path d="M16 18v-4h-4"/>', 'sliders': '<path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="1.8" fill="currentColor"/><circle cx="13" cy="10" r="1.8" fill="currentColor"/><circle cx="8" cy="15" r="1.8" fill="currentColor"/>', 'full': '<circle cx="10" cy="10" r="6" fill="currentColor"/>', 'empty': '<circle cx="10" cy="10" r="6"/>', 'dice': '<rect x="4" y="4" width="12" height="12" rx="2.5"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor"/><circle cx="12.5" cy="12.5" r="1" fill="currentColor"/><circle cx="12.5" cy="7.5" r="1" fill="currentColor"/><circle cx="7.5" cy="12.5" r="1" fill="currentColor"/>', 'spiral': '<path d="M10 10a1 1 0 1 1 1 1a3 3 0 1 1 2-4a5 5 0 1 1-7 6"/><path d="M15 3.5c-1.5.5-2.5 1.5-3 3M5 16.5c1.5-.5 2.5-1.5 3-3"/>', 'storm': '<path d="M5 13A4 4 0 0 1 6 5a5 5 0 0 1 9 1a3.5 3.5 0 0 1 0 7z"/><path d="M9 14l-2 4M13 14l-2 4"/>', 'moon': '<path d="M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8z"/>', 'island': '<path d="M3 13c1-3 4-5 7-5s6 2 7 5z"/><path d="M2 16c2-1 4 1 8 0s6-1 8 0"/>', 'house': '<path d="M3.5 9.5L10 4l6.5 5.5V16h-13z"/><path d="M8.5 16v-4h3v4"/>', 'bird': '<path d="M3 11c1-4 5-6 9-5 1-3 5-3 6 0l-2 1c0 5-4 8-8 8-3 0-5-2-5-4z"/><circle cx="14.5" cy="6" r=".9" fill="currentColor"/><path d="M8 17l-1 2M11 17l1 2"/>', 'bulb': '<path d="M7.5 14h5M8.5 17h3M10 3a5 5 0 0 0-3 9v2h6v-2a5 5 0 0 0-3-9z"/>', 'lock': '<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>', 'check': '<path d="M4 10.5l4 4 8-9"/>', 'down': '<path d="M10 3v13M5 11l5 5 5-5"/>', 'sea': '<path d="M2 8c2-2 4-2 6 0s4 2 6 0 3-1.5 4-1M2 13c2-2 4-2 6 0s4 2 6 0 3-1.5 4-1"/>'};
+const ic = (n, cls = 'ic') => ICONS[n] ? `<svg class="${cls}" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>` : '';
 // ---------- constants ----------
 const g = 9.81, GAMMA = 0.78, SM1 = 1.585, POR = 0.4, SEC = 3.156e7, BERM = 2, TANB = 0.03;
 const W_CS = 250, KE = 150, KA = 8;
@@ -177,7 +179,7 @@ const islandFront = (s, X) => {
 // Below the closure depth waves can't move it, so it just sits there.
 const MSX = 130, MSY = 55;
 const moundThick = (m, h) => Math.min(m.V / (2 * Math.PI * MSX * MSY), 0.75 * h);
-// a breakwater or island stops the shoreline; sand that would pass it is pushed to the neighbouring cells instead of vanishing
+// a breakwater or island stops the shoreline; sand that would pass it is pushed to the neighboring cells instead of vanishing
 function capAt(i, f) {
   const e = S.yls[i] - f; if (e <= 0) return;
   S.yls[i] = f;
@@ -218,11 +220,11 @@ function nourishOffshore(X, Y) {
   fx.push({ x: X, t0: performance.now() / 1000, label: '+' + fmtVol(V) + ' m³', y: Y });
   if (d < wd * 0.8) {                                         // inside line 2: it becomes part of the nearshore profile straight away
     const D2 = D2f(), sig = 120; for (let k = 0; k < N; k++) { const dd = (k + 0.5) * DX - X; S.y2[k] += V / (D2 * sig * Math.sqrt(2 * Math.PI)) * Math.exp(-dd * dd / (2 * sig * sig)); }
-    toast(`🚢 ${fmtVol(V)} m³ of sand dropped in the surf zone. It joins the nearshore bar and calm waves carry it up the beach.`);
+    toast(`${fmtVol(V)} m³ of sand dropped in the surf zone. It joins the nearshore bar and calm waves carry it up the beach.`);
   } else {
     const h = depthAt(X, Y);
     S.mounds.push({ x: X, y: Y, V, V0: V, h });
-    toast(h >= S.hstar ? `🚢 ${fmtVol(V)} m³ dumped ${h.toFixed(1)} m deep. That is below the closure depth, so waves can't move it: it will just sit there.` : `🚢 ${fmtVol(V)} m³ dumped offshore, ${h.toFixed(1)} m deep. Watch the waves push it toward the beach.`);
+    toast(h >= S.hstar ? `${fmtVol(V)} m³ dumped ${h.toFixed(1)} m deep. That is below the closure depth, so waves can't move it: it will just sit there.` : `${fmtVol(V)} m³ dumped offshore, ${h.toFixed(1)} m deep. Watch the waves push it toward the beach.`);
   }
   placed(); totals(); refreshTerms(true);
 }
@@ -577,7 +579,7 @@ function moveParticles(dtReal) {
 }
 
 function drawRocks(x1, y1, x2, y2, widthM, seed) {
-  // flat gouache rock: a darker edge colour under a lighter top, no outline
+  // flat gouache rock: a darker edge color under a lighter top, no outline
   const lw = Math.max(4, widthM * sc);
   ctx.lineCap = 'round';
   ctx.strokeStyle = '#9b968c'; ctx.lineWidth = lw + 3;
@@ -681,7 +683,8 @@ function draw(time) {
   for (const s of S.structures) if (s.type === 'river') drawRiverMouth(s, time);
   // erosion scarp where the sea has cut into the dune or beyond
   ctx.strokeStyle = '#c4a473'; ctx.lineWidth = 3; ctx.beginPath(); let pen = false;
-  for (let X = 0; X <= XL; X += 5) { const Y = shoreAt(X); if (Y < DUNE_TOE + 3) { pen ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y)); pen = true; } else pen = false; }
+  const rivMouths = S.structures.filter(r => r.type === 'river');   // no scarp across a river mouth: that's open water
+  for (let X = 0; X <= XL; X += 5) { const Y = shoreAt(X); if (Y < DUNE_TOE + 3 && !rivMouths.some(r => Math.abs(X - r.x) < r.w / 2 + 12)) { pen ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y)); pen = true; } else pen = false; }
   ctx.stroke();
   // initial shoreline ghost
   ctx.strokeStyle = 'rgba(47, 70, 80, 0.5)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.4;
@@ -718,10 +721,10 @@ function draw(time) {
   fx = fx.filter(e => time - e.t0 < 2.2);
   for (const e of fx) {
     const a = clamp(1 - (time - e.t0) / 2.2, 0, 1), R = (30 + 120 * (1 - a)) * sc;
-    ctx.strokeStyle = `rgba(31,163,122,${a})`; ctx.lineWidth = 3;
+    ctx.strokeStyle = `rgba(90,122,74,${a})`; ctx.lineWidth = 3;
     const ey = e.y ?? shoreAt(e.x);
     ctx.beginPath(); ctx.arc(px(e.x), py(ey), R, 0, 7); ctx.stroke();
-    ctx.fillStyle = `rgba(10,40,30,${a})`; ctx.font = '600 13px ' + getComputedStyle(document.body).fontFamily;
+    ctx.fillStyle = `rgba(38,52,59,${a})`; ctx.font = '600 13px ' + getComputedStyle(document.body).fontFamily;
     ctx.fillText(e.label, px(e.x) + 8, py(ey + 40));
   }
   // storm tint
@@ -777,7 +780,7 @@ function ledgeBlob(cx, cy, rx, ry, seed) {
   ctx.closePath(); ctx.fill();
 }
 function drawIsland(s) {
-  // a rocky ledge: stepped tan bands, lightest on top, set in a soft ring of foam; drawn in metres, turned by rot
+  // a rocky ledge: stepped tan bands, lightest on top, set in a soft ring of foam; drawn in meters, turned by rot
   const sd = (s.id || 1) * 31;
   ctx.save(); ctx.translate(px(s.x), py(s.y)); ctx.scale(sc, -sy); ctx.rotate(s.rot || 0);
   ctx.fillStyle = 'rgba(246,248,243,0.85)'; ledgeBlob(0, 0, s.rx + 12, s.ry + 10, sd + 1);
@@ -796,19 +799,26 @@ function drawOverwash() {
   }
 }
 function drawStormWater(w, time) {
-  // the sea surface on the beach during a storm: still water (tide + surge) and the run-up reach beyond it
-  const lvl = S.eta + w.tide + w.surge, rows = [], rows2 = [];
+  // the sea surface on the beach during a storm: still water (tide + surge) and the run-up reach beyond it.
+  // It is drawn stretch by stretch, skipping river mouths: there is no beach there for the water to run up.
+  const lvl = S.eta + w.tide + w.surge, mouths = S.structures.filter(r => r.type === 'river');
+  const runs = []; let rows = null, rows2 = null;
   for (let X = 0; X <= XL; X += 5) {
+    if (mouths.some(r => Math.abs(X - r.x) < r.w / 2 + 12)) { rows = null; continue; }
+    if (!rows) { rows = []; rows2 = []; runs.push([rows, rows2]); }
     const i = cellOf(X), sh = shoreAt(X), width = Math.max(0, sh - (DUNE_TOE - S.dune[i])), zt = toeZ(width);
     const reach = zl => width * clamp(zl / zt, 0, 1) + (zl > zt ? 6 : 0);
     const R = w.R2 * Math.sqrt(Math.max(0.05, (Hc[i] || w.Hb) / Math.max(w.Hb, 1e-3))) * (0.75 + 0.25 * Math.sin(time * 2.4 + X * 0.03));
     rows.push([X, sh - reach(lvl)]); rows2.push([X, sh - reach(lvl + R)]);
   }
   const band = (pts, fill) => { ctx.beginPath(); pts.forEach(([X, Y], k) => k ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y))); for (let k = pts.length - 1; k >= 0; k--) ctx.lineTo(px(pts[k][0]), py(shoreAt(pts[k][0]) + 1)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
-  band(rows2, 'rgba(235, 245, 250, 0.45)');   // swash / run-up
-  band(rows, 'rgba(150, 196, 202, 0.9)');     // still water level
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.4; ctx.beginPath();
-  rows2.forEach(([X, Y], k) => k ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y))); ctx.stroke();
+  for (const [r1, r2] of runs) {
+    if (r1.length < 2) continue;
+    band(r2, 'rgba(235, 245, 250, 0.45)');   // swash / run-up
+    band(r1, 'rgba(150, 196, 202, 0.9)');    // still water level
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.4; ctx.beginPath();
+    r2.forEach(([X, Y], k) => k ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y))); ctx.stroke();
+  }
 }
 const houseBlockedByStructure = h => S.structures.some(r => (r.type === 'river' && Math.abs(h.x - r.x) < riverBank(r) + 12) || (r.type === 'headland' && Math.abs(h.x - r.x) < 60));
 const ell = (x, y, rx, ry, rot, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, 7); ctx.fill(); };
@@ -894,7 +904,7 @@ function riverCells(s) {
 }
 function drawRiver(s, time) {
   const sy = shoreAt(s.x), hw = s.w / 2, bank = riverBank(s);
-  // salt marsh banks where the houses and dune would be (a jettied harbour mouth is built up right to the water)
+  // salt marsh banks where the houses and dune would be (a jettied harbor mouth is built up right to the water)
   if (s.marsh !== false) {
   ctx.fillStyle = '#a9bd8c'; ctx.fillRect(px(s.x - bank), py(DUNE_TOE), px(2 * bank), (DUNE_TOE - 12) * sy); // from the road up to the dune line
   const rr = seeded(Math.round(s.x) + 3); ctx.strokeStyle = 'rgba(120, 145, 95, 0.5)'; ctx.lineWidth = 1.2;
@@ -921,16 +931,18 @@ function drawRiver(s, time) {
   ctx.fillStyle = '#8f979a'; ctx.fillRect(rx1, py(12), rx2 - rx1, 12 * sy);
   ctx.fillStyle = '#dcd6c9'; ctx.fillRect(bx1, py(12.8), bx2 - bx1, Math.max(1.5, 1.2 * sc)); ctx.fillRect(bx1, py(0.4) - Math.max(1.5, 1.2 * sc), bx2 - bx1, Math.max(1.5, 1.2 * sc));
   ctx.strokeStyle = 'rgba(247, 243, 234, 0.9)'; ctx.setLineDash([9, 9]); ctx.lineWidth = 1.6;
-  ctx.lineDashOffset = rx1; // keep the centre-line dashes in step with the rest of the road
+  ctx.lineDashOffset = rx1; // keep the center-line dashes in step with the rest of the road
   ctx.beginPath(); ctx.moveTo(rx1, py(6)); ctx.lineTo(rx2, py(6)); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
 }
 // the river mouth: open water right across the channel (no beach, no swash line), with a muddy plume fading out to sea
 function drawRiverMouth(s, time) {
-  const x1 = s.x - s.w / 2, x2 = s.x + s.w / 2;
+  // a jetty right beside the river holds the water against it: fill the narrow gap between them too
+  const jl = S.structures.filter(j => j.type === 'jetty' && j.x < s.x && s.x - s.w / 2 - j.x < 20).map(j => j.x), jr = S.structures.filter(j => j.type === 'jetty' && j.x > s.x && j.x - s.x - s.w / 2 < 20).map(j => j.x);
+  const x1 = jl.length ? Math.max(...jl) : s.x - s.w / 2, x2 = jr.length ? Math.min(...jr) : s.x + s.w / 2;
   let lo = 1e9, hi = -1e9;
   for (let X = x1; X <= x2 + 0.1; X += 5) { const Y = shoreAt(X); lo = Math.min(lo, Y); hi = Math.max(hi, Y); }
   const top = hi + 6, a = px(x1), b = px(x2);
-  ctx.fillStyle = '#9ec8cd'; ctx.fillRect(a, py(top), b - a, py(Math.max(DUNE_TOE, lo - 12)) - py(top));
+  ctx.fillStyle = '#9ec8cd'; ctx.fillRect(a, py(top), b - a, py(Math.max(DUNE_TOE, lo - 12)) - py(top) + 3);   // +3 px overlaps the channel, so no seam of sand shows between them
   const plume = 18 + s.w * 0.35, g = ctx.createLinearGradient(0, py(top), 0, py(top + plume));
   g.addColorStop(0, 'rgba(158,200,205,1)'); g.addColorStop(0.35, 'rgba(170,175,140,0.5)'); g.addColorStop(1, 'rgba(170,175,140,0)');
   ctx.fillStyle = g; ctx.fillRect(a, py(top + plume), b - a, py(top) - py(top + plume));
@@ -990,7 +1002,7 @@ function nestSeasonTick(w) {
   // a storm during nesting season washes over nests on narrow beaches
   if (w && w.sf > 0.4 && inSeason()) for (const n of S.nests) {
     const wid = Math.min(shoreAt(n.x - 20), shoreAt(n.x), shoreAt(n.x + 20)) - DUNE_TOE;
-    if (wid < 25 + 30 * (w.surge + Math.max(0, w.tide || 0)) && !n.washed) { n.washed = true; toast('🌊 The storm washed over a nest!'); }
+    if (wid < 25 + 30 * (w.surge + Math.max(0, w.tide || 0)) && !n.washed) { n.washed = true; toast('The storm washed over a nest!'); }
   }
 }
 // each spring, a successful nesting area may gain a pair; a failed one may lose one; and, if any chicks
@@ -1058,7 +1070,7 @@ function drawScrape(cx, cy, r, eggs, wet) {
     ctx.fillStyle = ['#f6f0e4', '#bcae99', '#ebe0c9', '#a99c88'][i % 4];
     ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7, Math.max(0.9, r * 0.16), Math.max(0.7, r * 0.11), a, 0, 7); ctx.fill();
   }
-  for (let i = 0; i < eggs; i++) { // speckled, sand-coloured eggs, pointy ends to the middle
+  for (let i = 0; i < eggs; i++) { // speckled, sand-colored eggs, pointy ends to the middle
     const a = (i / Math.max(eggs, 1)) * Math.PI * 2 + 0.6, d = eggs > 1 ? r * 0.36 : 0;
     const ex = cx + Math.cos(a) * d * (wet ? 2.2 : 1), ey = cy + Math.sin(a) * d * 0.6 * (wet ? 2.2 : 1);
     ctx.fillStyle = '#f4ead3';
@@ -1081,7 +1093,7 @@ function drawNests(time) {
     ctx.fillStyle = rope;
     for (const sx of [x1, (x1 + x2) / 2, x2]) for (const sy of [top, bot]) ctx.fillRect(sx - 1.2, sy - 2, 2.4, 4);
     if (st === 'lost') {
-      ctx.strokeStyle = '#d95926'; ctx.lineWidth = 2; const cx = (x1 + x2) / 2;
+      ctx.strokeStyle = '#c8613f'; ctx.lineWidth = 2; const cx = (x1 + x2) / 2;
       ctx.beginPath(); ctx.moveTo(cx - 6, cy - 5); ctx.lineTo(cx + 6, cy + 5); ctx.moveTo(cx + 6, cy - 5); ctx.lineTo(cx - 6, cy + 5); ctx.stroke();
       continue;
     }
@@ -1109,7 +1121,7 @@ function drawNests(time) {
 const riverBank = r => r.w / 2 + (r.marsh === false ? 6 : 36); // half-width of the river plus any salt-marsh banks
 const HOUSE_ROOFS = ['#c46a54', '#4f7f9c', '#d4a245', '#6f8f63'];
 function drawHouse(w, h, seedX, atRisk) {
-  // a simple painted cottage: a cream box, a coloured gable roof and a door to match
+  // a simple painted cottage: a cream box, a colored gable roof and a door to match
   const r = seeded(Math.round(seedX) + 17), roof = HOUSE_ROOFS[Math.floor(r() * HOUSE_ROOFS.length)];
   const bw = w * 0.82, bh = h * 0.72, top = -h * 0.2;
   ctx.fillStyle = '#fbf8f0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-bw / 2, top, bw, bh, Math.max(1, bw * 0.06)) : ctx.rect(-bw / 2, top, bw, bh); ctx.fill();
@@ -1133,18 +1145,18 @@ function checkHouses() {
   let changed = false;
   for (const h of S.houses) {
     if (h.gone || !houseVisible(h)) continue;
-    if (houseRaw(h) === 'lost') { h.gone = true; changed = true; toast('🏚️ Oh no! A house washed away. Use 🔨 Rebuild once there is beach again.'); continue; }
+    if (houseRaw(h) === 'lost') { h.gone = true; changed = true; toast('Oh no! A house washed away. Use Rebuild once there is beach again.'); continue; }
     const i = cellOf(h.x); let o = 0; for (let k = -3; k <= 3; k++) o = Math.max(o, S.over[clamp(i + k, 0, N - 1)]);
-    if (o > 0.9 && h.floodStorm !== S.storms) { h.floodStorm = S.storms; h.flood = S.t; S.floods++; changed = true; toast('🌊 Waves washed over the dune and flooded a house!'); }
+    if (o > 0.9 && h.floodStorm !== S.storms) { h.floodStorm = S.storms; h.flood = S.t; S.floods++; changed = true; toast('Waves washed over the dune and flooded a house!'); }
   }
-  if (S.storm && S.overToast !== S.storms) { for (let i = 0; i < N; i++) if (S.over[i] > 0.99) { S.overToast = S.storms; toast('🌊 The dune is gone here: waves are pouring over onto the road!'); break; } }
+  if (S.storm && S.overToast !== S.storms) { for (let i = 0; i < N; i++) if (S.over[i] > 0.99) { S.overToast = S.storms; toast('The dune is gone here: waves are pouring over onto the road!'); break; } }
   if (changed) refreshTerms();
 }
 function canRebuild(h) { return Math.min(shoreAt(h.x - 15), shoreAt(h.x), shoreAt(h.x + 15)) - DUNE_TOE >= 20 || S.structures.some(s => s.type === 'seawall' && h.x >= s.x1 && h.x <= s.x2); }
 function rebuild(h, quiet) {
   if (!h.gone) return false;
-  if (!canRebuild(h)) { if (!quiet) toast('🚫 Too risky to rebuild here: less than 20 m of beach. Try adding sand first!'); return false; }
-  h.gone = false; if (!quiet) toast('🔨 House rebuilt! Good as new.'); return true;
+  if (!canRebuild(h)) { if (!quiet) toast('Too risky to rebuild here: less than 20 m of beach. Try adding sand first!'); return false; }
+  h.gone = false; if (!quiet) toast('House rebuilt! Good as new.'); return true;
 }
 
 function drawChart() {
@@ -1193,7 +1205,7 @@ const TOOLS = [
     svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M5 18 C4 10 8 3 12 2 C16 3 20 10 19 18Z" fill="#b39a77"/><path d="M7.5 18 C7 12 9.5 7 12 6 C14.5 7 17 12 16.5 18Z" fill="#c4ab88"/><path d="M10 18 C10 14 11 11 12 10.5 C13 11 14 14 14 18Z" fill="#e2d0b0"/>' },
   { id: 'grass', label: 'Dune grass', hint: '<b>Dune grass:</b> drag out a rectangle on the dune or upper beach to plant beach grass (a click plants a 120 m strip). It starts sparse and thickens over a few years, spreading about 2 m a year along the beach and 1.5 m a year toward the water while the beach is wide, building a new foredune. Its roots hold the dune together, so storms erode it more slowly. It won\'t stop sand drifting along the shore, and it dies back where the sea gets close.',
     svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M5 17 L4 9 M5 17 L6 10 M10 17 L9 7 M10 17 L11.5 8 M15 17 L14 9 M15 17 L16.5 8 M19 17 L18.5 10" stroke="#4f8a3a" stroke-width="1.6" stroke-linecap="round" fill="none"/>' },
-  { id: 'seawall', label: 'Seawall', hint: '<b>Seawall:</b> drag along the back of the beach to armour it. The shoreline cannot retreat past the wall.',
+  { id: 'seawall', label: 'Seawall', hint: '<b>Seawall:</b> drag along the back of the beach to armor it. The shoreline cannot retreat past the wall.',
     svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><rect x="2" y="11" width="20" height="4" fill="currentColor"/>' },
   { id: 'nourish', label: 'Add sand', hint: '<b>Add sand:</b> click the beach for a beach fill, or click the water to dump sand offshore and watch the waves push it toward shore (sand dumped deeper than the closure depth never moves). The size is set with the Sand fill size slider.',
     svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M5 16 Q12 5 19 16Z" fill="#d7b270" stroke="currentColor" stroke-width="1.4"/>' },
@@ -1210,9 +1222,9 @@ const toolbar = document.getElementById('toolbar'), toolHint = document.getEleme
 // tools are grouped; the ones marked x appear only in Explorer mode
 const TOOL_GROUPS = [
   ['Look', ['inspect', 'erase', 'build']],
-  ['Hard fixes', ['groin', 'tgroin', 'spur', 'jetty', 'breakwater', 'seawall', 'headland']],
+  ['Hard fixes', ['groin', 'tgroin', 'spur', 'jetty', 'breakwater', 'seawall']],
   ['Soft fixes', ['grass', 'nourish']],
-  ['Nature', ['river', 'island', 'nest']]
+  ['Nature', ['nest', 'island', 'headland', 'river']]
 ];
 const EXPLORER_TOOLS = new Set(['tgroin', 'spur', 'headland', 'river', 'island']);
 const GROUP_TITLE = { 'Look': 'Look and edit' }, GROUP_ICON = {
@@ -1284,7 +1296,7 @@ function makeDraft(tool, p) {
 }
 function updateDraft(p) {
   if (!draft) return;
-  if (draft.isl) {                     // drag away from the centre in any direction: the island stretches that way
+  if (draft.isl) {                     // drag away from the center in any direction: the island stretches that way
     const dX = p.X - draft.xs, dY = p.Y - draft.ys, r = Math.hypot(dX, dY);
     if (r > 10) { draft.rx = clamp(r, 30, 250); draft.ry = clamp(draft.rx * 0.5, 25, 90); let a = Math.atan2(dY, dX); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; draft.rot = Math.abs(a) < 0.12 ? 0 : a; }
     return;
@@ -1311,12 +1323,12 @@ function commitDraft() {
   if (d.type === 'nest') {
     const custom = d.dragged && d.x2 - d.x1 >= 30, hw = custom ? clamp((d.x2 - d.x1) / 2, 20, 250) : 46;
     const x = custom ? snapX((d.x1 + d.x2) / 2) : snapX(d.xs);
-    if (nestBlocked(x, hw, null)) { toast('🚫 Something is in the way (a structure or another nesting area). Nesting areas need open sand.'); return; }
+    if (nestBlocked(x, hw, null)) { toast('Something is in the way (a structure or another nesting area). Nesting areas need open sand.'); return; }
     const n = { x, pairs: 2, washed: false };
     if (custom) { n.hw = hw; n.pairs = Math.min(2, nestCap(n)); }
     if (d.deep) n.d = d.d;
     S.nests.push(n); placed();
-    if (custom) toast(`🪹 A ${Math.round(2 * hw)} m nesting area, room for up to ${nestCap(n)} plover pair${nestCap(n) > 1 ? 's' : ''}.`);
+    if (custom) toast(`A ${Math.round(2 * hw)} m nesting area, room for up to ${nestCap(n)} plover pair${nestCap(n) > 1 ? 's' : ''}.`);
     return;
   }
   if (d.x2 !== undefined && d.x2 - d.x1 < 40) { d.x1 = clamp(d.xs - 60, 0, XL); d.x2 = clamp(d.xs + 60, 0, XL); }
@@ -1331,7 +1343,7 @@ function addStructure(d) {
   if (s.type === 'river') { s.cell = clamp(Math.floor(s.x / DX), 0, N - 1); if (!s.w) s.w = 60; }
   S.structures.push(s); placed(); refreshTerms();
   const before = S.nests.length; S.nests = S.nests.filter(n => !nestBlocked(n.x, nestHW(n)));
-  if (S.nests.length < before && !S.silent) toast('🪹 A nesting area was in the way, so it was moved off the beach.');
+  if (S.nests.length < before && !S.silent) toast('A nesting area was in the way, so it was moved off the beach.');
 }
 function nestBlocked(x, hw, self) {
   if (self !== undefined && S.nests.some(n => n !== self && Math.abs(n.x - x) < hw + nestHW(n) + 10)) return true;
@@ -1349,7 +1361,7 @@ function nourish(X) {
   for (let i = 0; i < N; i++) { const x = (i + 0.5) * DX; S.yls[i] += V / (D1f() * sig0 * Math.sqrt(2 * Math.PI)) * Math.exp(-((x - X) ** 2) / (2 * sig0 * sig0)); }
   S.fills.push({ x: X, V, t: S.t }); S.sandAdded += V;
   fx.push({ x: X, t0: performance.now() / 1000, label: '+' + fmtVol(V) + ' m³' });
-  if (!S.silent) toast(`🚚 Beep beep! ${fmtVol(V)} m³ of sand delivered.`);
+  if (!S.silent) toast(`Beep beep! ${fmtVol(V)} m³ of sand delivered.`);
   placed(); totals(); refreshTerms(true);
 }
 function eraseAt(p) {
@@ -1376,10 +1388,10 @@ cv.addEventListener('pointerdown', e => {
   if (S.tool === 'inspect') { const hit = pickAt(p); if (hit) openEditor(hit, e); else closeEditor(); return; }
   if (S.tool === 'erase') { eraseAt(p); return; }
   if (S.tool === 'nourish') { if (p.Y > shoreAt(p.X) + 8) nourishOffshore(snapX(p.X), p.Y); else nourish(snapX(p.X)); return; }
-  if (S.tool === 'river') { addStructure({ type: 'river', x: snapX(p.X), w: S.riverW, q: S.rq }); toast(`🏞️ A new river, ${S.riverW} m wide, bringing ${fmtVol(S.rq)} m³ of sand a year.`); return; }
+  if (S.tool === 'river') { addStructure({ type: 'river', x: snapX(p.X), w: S.riverW, q: S.rq }); toast(`A new river, ${S.riverW} m wide, bringing ${fmtVol(S.rq)} m³ of sand a year.`); return; }
   if (S.tool === 'build') {
     const h = S.houses.filter(h => houseVisible(h)).sort((a, b) => Math.abs(a.x - p.X) - Math.abs(b.x - p.X))[0];
-    if (h && Math.abs(h.x - p.X) < 50) { if (h.gone) rebuild(h); else toast('🏡 That house is still standing.'); }
+    if (h && Math.abs(h.x - p.X) < 50) { if (h.gone) rebuild(h); else toast('That house is still standing.'); }
     return;
   }
   if (S.tool === 'nest') { draft = { type: 'nest', xs: p.X, ys: p.Y, x1: p.X - 46, x2: p.X + 46, d: 24, dragged: false }; cv.setPointerCapture(e.pointerId); return; }
@@ -1402,41 +1414,41 @@ function showTip(e, p) {
   const nestTxt = nest ? `<br><b>Shorebird nesting area</b>: ${nest.pairs} plover pair${nest.pairs > 1 ? 's' : ''} (room for ${nestCap(nest)}), ${Math.round(2 * nestHW(nest))} m long, ${{ ok: 'safe', risk: 'at risk (narrow beach)', lost: 'lost (no dry beach)' }[nestStatus(nest)]}${nest.washed && inSeason() ? ', washed out this season' : ''}` : '';
   const where = `<span class="mono">x = ${Math.round(p.X)} m</span>`;
   const grass = S.structures.find(st => st.type === 'grass' && p.X >= st.x1 && p.X <= st.x2);
-  const grassTxt = grass ? (shoreAt(p.X) >= DUNE_TOE + 2 ? `<br>🌾 Dune grass here: storms erode the beach and dune ${Math.round(VEG_B * grassDensity(grass) * 100)}% slower (40% once fully grown)` + `<br>🌱 ${Math.round(grassDensity(grass) * 100)}% cover, ${(grass.x2 - grass.x1).toFixed(0)} m long` + (S.dune[cellOf(p.X)] < -0.5 ? `; new foredune ${(-S.dune[cellOf(p.X)]).toFixed(0)} m out onto the beach` : '') : '<br>🌾 Dune grass here has been washed out') : '';
+  const grassTxt = grass ? (shoreAt(p.X) >= DUNE_TOE + 2 ? `<br>Dune grass here: storms erode the beach and dune ${Math.round(VEG_B * grassDensity(grass) * 100)}% slower (40% once fully grown)` + `<br>${Math.round(grassDensity(grass) * 100)}% cover, ${(grass.x2 - grass.x1).toFixed(0)} m long` + (S.dune[cellOf(p.X)] < -0.5 ? `; new foredune ${(-S.dune[cellOf(p.X)]).toFixed(0)} m out onto the beach` : '') : '<br>Dune grass here has been washed out') : '';
   const onWall = S.structures.find(st => st.type === 'seawall' && p.X >= st.x1 && p.X <= st.x2 && Math.abs(p.Y - st.y) < 8);
   const onHead = S.structures.find(st => st.type === 'headland' && Math.abs(p.X - st.x) < 45 && p.Y < st.tip + 6) ;
   const cell = cellOf(p.X), dn = S.dune[cell], faceY = DUNE_TOE - dn;
-  const duneTxt = dn > 0.6 ? `<br>✂️ Storm waves have cut the dune back ${dn.toFixed(1)} m${dn >= DUNE_W - 0.5 ? ' (it is gone!)' : ''}` : '';
-  const overTxt = S.over[cell] > 0.05 ? '<br>🌊 Waves have washed over the dune here' : '';
+  const duneTxt = dn > 0.6 ? `<br>Storm waves have cut the dune back ${dn.toFixed(1)} m${dn >= DUNE_W - 0.5 ? ' (it is gone!)' : ''}` : '';
+  const overTxt = S.over[cell] > 0.05 ? '<br>Waves have washed over the dune here' : '';
   const onRock = S.structures.find(st => (isStem(st) && st.type !== 'headland' && Math.abs(p.X - st.x) < 12 && p.Y > STEM_ROOT && p.Y < st.tip + 6) || (st.type === 'breakwater' && p.X > st.x1 && p.X < st.x2 && Math.abs(p.Y - st.y) < 10) || (headSpan(st) && Math.abs(p.Y - st.tip) < 10 && p.X >= headSpan(st)[0] - 4 && p.X <= headSpan(st)[1] + 4));
   const river = S.structures.find(st => st.type === 'river' && Math.abs(p.X - st.x) < st.w / 2 && p.Y < sh);
   const isl = S.structures.find(st => st.type === 'island' && inIsland(st, p.X, p.Y, 1.1));
   const mound = S.mounds.find(m => Math.abs(m.x - p.X) < MSX * 1.2 && Math.abs(m.y - p.Y) < MSY * 1.5);
   if (isl) {
     const gap = islandFront(isl, isl.x) - shoreAt(isl.x);
-    tip.innerHTML = `🏝️ <b>Island</b> · ${where}<br>${Math.round(2 * isl.rx)} m long and ${Math.round(2 * isl.ry)} m wide, ${Math.max(0, gap).toFixed(0)} m from the beach<br>${gap < 8 ? 'A tombolo now joins it to the beach' : 'Waves bend around it; the beach behind it builds out'}`;
+    tip.innerHTML = `<b>Island</b> · ${where}<br>${Math.round(2 * isl.rx)} m long and ${Math.round(2 * isl.ry)} m wide, ${Math.max(0, gap).toFixed(0)} m from the beach<br>${gap < 8 ? 'A tombolo now joins it to the beach' : 'Waves bend around it; the beach behind it builds out'}`;
   } else if (mound) {
-    tip.innerHTML = `🟫 <b>Sand dumped offshore</b> · ${where}<br>${fmtVol(mound.V)} m³ left, ${(mound.h || 0).toFixed(1)} m deep<br>${mound.stuck ? 'Below the closure depth: waves can\'t move it' : 'Waves are pushing it toward the beach'}`;
+    tip.innerHTML = `<b>Sand dumped offshore</b> · ${where}<br>${fmtVol(mound.V)} m³ left, ${(mound.h || 0).toFixed(1)} m deep<br>${mound.stuck ? 'Below the closure depth: waves can\'t move it' : 'Waves are pushing it toward the beach'}`;
   } else if (onHead) {
-    tip.innerHTML = `⛰️ <b>Rocky headland</b> · ${where}<br>Blocks waves from its side, so the beach in its lee is calm, and no sand gets around it. Waves bounce off it, making them bigger on the beach just beside it.`;
+    tip.innerHTML = `<b>Rocky headland</b> · ${where}<br>Blocks waves from its side, so the beach in its lee is calm, and no sand gets around it. Waves bounce off it, making them bigger on the beach just beside it.`;
   } else if (onRock) {
     const name = { groin: 'Groin', jetty: 'Jetty', tgroin: 'T-groin', spur: 'Spur', breakwater: 'Breakwater' }[onRock.type];
-    tip.innerHTML = `🪨 <b>${name}</b> · ${where}` + (isStem(onRock) ? `<br>Sticks out ${Math.max(0, onRock.tip - sh).toFixed(0)} m past the shoreline<br>Sand bypassing it: ${Math.round((onRock.byp ?? 1) * 100)}%` : `<br>${(onRock.y - sh).toFixed(0)} m offshore`) + (onRock.type === 'jetty' ? '<br>Reflects waves onto the beach just updrift' : '');
+    tip.innerHTML = `<b>${name}</b> · ${where}` + (isStem(onRock) ? `<br>Sticks out ${Math.max(0, onRock.tip - sh).toFixed(0)} m past the shoreline<br>Sand bypassing it: ${Math.round((onRock.byp ?? 1) * 100)}%` : `<br>${(onRock.y - sh).toFixed(0)} m offshore`) + (onRock.type === 'jetty' ? '<br>Reflects waves onto the beach just updrift' : '');
   } else if (onWall) {
-    tip.innerHTML = `🧱 <b>Seawall</b> · ${where}<br>Dry beach in front: ${Math.max(0, sh - onWall.y).toFixed(0)} m`;
+    tip.innerHTML = `<b>Seawall</b> · ${where}<br>Dry beach in front: ${Math.max(0, sh - onWall.y).toFixed(0)} m`;
   } else if (river) {
-    tip.innerHTML = `🏞️ <b>River</b> · ${where}<br>${river.w} m wide, bringing ${fmtVol(river.q)} m³ of sand a year` + (riverCells(river).jettied ? '<br>(its sand goes out past the jetties)' : '');
+    tip.innerHTML = `<b>River</b> · ${where}<br>${river.w} m wide, bringing ${fmtVol(river.q)} m³ of sand a year` + (riverCells(river).jettied ? '<br>(its sand goes out past the jetties)' : '');
   } else if (p.Y > sh) {
     const d = p.Y - sh, wid = Math.max(3, S.y2[i] - S.yls[i]), depth = d < wid ? H1() * Math.pow(d / wid, 2 / 3) : Aprof() * Math.pow(d - wid + Weq0(), 2 / 3), inSurf = d < surfWidthAt(p.X);
-    tip.innerHTML = `🌊 <b>Water</b> · ${where}<br>${d.toFixed(0)} m from the shoreline, about ${depth.toFixed(1)} m deep<br>${inSurf ? `In the surf zone: waves breaking at ${(Hc[i] || 0).toFixed(2)} m, ${Math.abs(WF.th[i] * 180 / Math.PI).toFixed(0)}° to the beach<br>Sand drifting ${fmtQ(q)}` : 'Beyond the breakers'}${(() => { const n = clamp(Math.round(p.Y / WFDX), 0, WNY - 1) * WNX + clamp(Math.round(p.X / WFDX), 0, WNX - 1); return WF.draw[n] && WF.kd[n] < 0.9 ? `<br>Sheltered: waves ${Math.round((1 - WF.kd[n]) * 100)}% smaller` : WF.draw[n] && WF.kd[n] > 1.03 ? `<br>Reflected waves: ${Math.round((WF.kd[n] - 1) * 100)}% bigger` : ''; })()}<br><span style="opacity:.75">Line 2 (the ${H1().toFixed(1)} m depth contour) is ${Math.max(0, S.y2[i] - S.yls[i]).toFixed(0)} m offshore here</span>`;
+    tip.innerHTML = `<b>Water</b> · ${where}<br>${d.toFixed(0)} m from the shoreline, about ${depth.toFixed(1)} m deep<br>${inSurf ? `In the surf zone: waves breaking at ${(Hc[i] || 0).toFixed(2)} m, ${Math.abs(WF.th[i] * 180 / Math.PI).toFixed(0)}° to the beach<br>Sand drifting ${fmtQ(q)}` : 'Beyond the breakers'}${(() => { const n = clamp(Math.round(p.Y / WFDX), 0, WNY - 1) * WNX + clamp(Math.round(p.X / WFDX), 0, WNX - 1); return WF.draw[n] && WF.kd[n] < 0.9 ? `<br>Sheltered: waves ${Math.round((1 - WF.kd[n]) * 100)}% smaller` : WF.draw[n] && WF.kd[n] > 1.03 ? `<br>Reflected waves: ${Math.round((WF.kd[n] - 1) * 100)}% bigger` : ''; })()}<br><span style="opacity:.75">Line 2 (the ${H1().toFixed(1)} m depth contour) is ${Math.max(0, S.y2[i] - S.yls[i]).toFixed(0)} m offshore here</span>`;
   } else if (p.Y < DUNE_TOE) {
     const hs = S.houses.find(h => Math.abs(h.x - p.X) < 20);
-    const lot = p.Y >= 14 && p.Y < 42 && hs ? (hs.gone ? '🏚️ <b>Empty lot</b>' : S.t - (hs.flood ?? -9) < 0.6 ? '🏡 <b>House</b> (flooded by overwash)' : '🏡 <b>House</b>') : null;
+    const lot = p.Y >= 14 && p.Y < 42 && hs ? (hs.gone ? '<b>Empty lot</b>' : S.t - (hs.flood ?? -9) < 0.6 ? '<b>House</b> (flooded by overwash)' : '<b>House</b>') : null;
     const wid = sh - faceY;
-    tip.innerHTML = `${p.Y < 14 ? '🚗 <b>Road</b>' : lot ? lot : p.Y < 42 ? '🏡 <b>Houses</b>' : p.Y > faceY ? '🏖️ <b>Bare sand</b> where the dune was' : '🌾 <b>Dunes</b>'} · ${where}<br>Dry beach in front of the dune: ${Math.max(0, wid).toFixed(0)} m${duneTxt}${overTxt}${grassTxt}${nestTxt}`;
+    tip.innerHTML = `${p.Y < 14 ? '<b>Road</b>' : lot ? lot : p.Y < 42 ? '<b>Houses</b>' : p.Y > faceY ? '<b>Bare sand</b> where the dune was' : '<b>Dunes</b>'} · ${where}<br>Dry beach in front of the dune: ${Math.max(0, wid).toFixed(0)} m${duneTxt}${overTxt}${grassTxt}${nestTxt}`;
   } else {
     const wid = sh - faceY, ht = Math.max(0, wid - S.tideAmp / BETA_F);
-    tip.innerHTML = `🏖️ <b>Beach</b> · ${where}<br>Dry beach ${Math.max(0, wid).toFixed(0)} m wide at mid-tide, ${ht.toFixed(0)} m at high tide (${(sh - S.y0[cell] >= 0 ? '+' : '−') + Math.abs(sh - S.y0[cell]).toFixed(1)} m since the start)<br>Sand drifting ${fmtQ(q)}${duneTxt}${grassTxt}${nestTxt}`;
+    tip.innerHTML = `<b>Beach</b> · ${where}<br>Dry beach ${Math.max(0, wid).toFixed(0)} m wide at mid-tide, ${ht.toFixed(0)} m at high tide (${(sh - S.y0[cell] >= 0 ? '+' : '−') + Math.abs(sh - S.y0[cell]).toFixed(1)} m since the start)<br>Sand drifting ${fmtQ(q)}${duneTxt}${grassTxt}${nestTxt}`;
   }
   if (S.tool === 'inspect' && pickAt(p)) tip.innerHTML += '<br><b>Click it to change its size</b>';
   tip.style.left = Math.min(e.clientX - r.left, r.width - 280) + 'px'; tip.style.top = Math.min(e.clientY - r.top, r.height - 130) + 'px';
@@ -1451,7 +1463,7 @@ function compass(deg) { const n = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S'
 const WIND8 = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const word8 = deg => WIND8[((Math.round(deg / 45) % 8) + 8) % 8];
 function plainDrift(q) {
-  if (Math.abs(q) < 3000) return '🏖️ Sand is barely moving';
+  if (Math.abs(q) < 3000) return 'Sand is barely moving';
   const toRight = q > 0, dir = word8(S.normal + (toRight ? 90 : -90)), fast = Math.abs(q) > 100000 ? ' fast' : '';
   return toRight ? `Sand is moving${fast} ${dir} →` : `← Sand is moving${fast} ${dir}`;
 }
@@ -1472,7 +1484,7 @@ function setMode(m) {
     custom: 'Your own waves: set the direction, height, and period below.'
   };
   $('modeNote').textContent = notes[m];
-  $('waveTag').textContent = m === 'cycle' ? 'Year-round waves' : m === 'custom' ? 'Custom waves' : { winter: '❄️', spring: '🌷', summer: '☀️', fall: '🍂' }[m] + ' ' + m[0].toUpperCase() + m.slice(1) + ' waves all year';
+  $('waveTag').textContent = m === 'cycle' ? 'Year-round waves' : m === 'custom' ? 'Custom waves' : { winter: '', spring: '', summer: '', fall: '' }[m] + ' ' + m[0].toUpperCase() + m.slice(1) + ' waves all year';
 }
 $('modeSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); });
 function toCustom() { if (S.mode !== 'custom') { const b = siteBase(); S.H0 = b.H0; S.T = b.T; S.th = Math.round(b.th); setMode('custom'); } }
@@ -1523,7 +1535,7 @@ function nextSpeed() {
   toast(k < 0 ? `Back to the slowest speed: ${speedLabel(S.speed)}` : `Faster: ${speedLabel(S.speed)}`);
 }
 function setPlaying(v) {
-  if (v && !S.playing && S.t === 0) toast('🏁 And we\'re off!');
+  if (v && !S.playing && S.t === 0) toast('And we\'re off!');
   S.playing = v;
   $('btnStart').disabled = v; $('btnPause').disabled = !v; $('btnStart').classList.toggle('pulse', !v && S.t === 0);
   if (v) markStep('start');
@@ -1541,6 +1553,9 @@ $('btnPause').addEventListener('click', () => setPlaying(false));
 })();
 $('btnReset').addEventListener('click', () => { endChallenge(null); resetBeach(); refreshTerms(); });
 $('btnNoreaster').addEventListener('click', () => startStorm('noreaster'));
+$('btnNoreaster2').addEventListener('click', () => startStorm('noreaster'));
+// the Weather tab's nor'easter button follows the bar's one (both are off while a storm is on)
+new MutationObserver(() => { $('btnNoreaster2').disabled = $('btnNoreaster').disabled; }).observe($('btnNoreaster'), { attributes: true, attributeFilter: ['disabled'] });
 $('btnTropical').addEventListener('click', () => startStorm('tropical'));
 function startStorm(k) {
   if (S.storm) return;
@@ -1549,15 +1564,15 @@ function startStorm(k) {
   const tHW = S.timing === 'high' ? tPeak : S.timing === 'low' ? tPeak + TIDE_P / 2 : tPeak + Math.random() * TIDE_P;
   S.storm = { def, t0: S.t, dur, tHW }; S.storms++;
   const when = S.timing === 'high' ? ' It peaks at high tide!' : S.timing === 'low' ? ' Luckily it peaks at low tide.' : '';
-  toast((k === 'noreaster' ? '🌬️ Nor\'easter incoming!' : '🌀 Tropical storm incoming!') + when);
+  toast((k === 'noreaster' ? 'Nor\'easter incoming!' : 'Tropical storm incoming!') + when);
   $('btnNoreaster').disabled = $('btnTropical').disabled = true;
   setPlaying(true);
   refreshTerms(true);
 }
-function onStormEnd() { toast('☀️ The storm has passed. Watch the beach slowly heal.'); $('btnNoreaster').disabled = $('btnTropical').disabled = false; $('stormBanner').hidden = true; setTimeout(() => refreshTerms(), 0); }
+function onStormEnd() { toast('The storm has passed. Watch the beach slowly heal.'); $('btnNoreaster').disabled = $('btnTropical').disabled = false; $('stormBanner').hidden = true; setTimeout(() => refreshTerms(), 0); }
 
 // wave direction dial
-const dial = $('dial'), DC = { x: 110, y: 112, r: 90 };
+const dial = $('dial'), DC = { x: 120, y: 128, r: 92 };
 (function ticks() {
   let s = '';
   for (let a = -75; a <= 75; a += 15) { const t = rad(a); s += `<line class="tick" x1="${DC.x - 80 * Math.sin(t)}" y1="${DC.y - 80 * Math.cos(t)}" x2="${DC.x - 100 * Math.sin(t)}" y2="${DC.y - 100 * Math.cos(t)}"/>`; }
@@ -1582,7 +1597,7 @@ function drawDial(th) {
 }
 let dialDrag = false;
 function dialFromEvent(e) {
-  const r = dial.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * 220, vy = (e.clientY - r.top) / r.height * 132;
+  const r = dial.getBoundingClientRect(), vx = (e.clientX - r.left) / r.width * 240, vy = (e.clientY - r.top) / r.height * 150;
   const th = clamp(Math.atan2(DC.x - vx, DC.y - vy) * 180 / Math.PI, -75, 75);
   toCustom(); S.th = Math.round(th);
 }
@@ -1646,7 +1661,7 @@ const PLACES = {
   oob: { nests: [[240, 1], [1250, 1]], name: 'Old Orchard Beach', normal: 125, turn: 47, expo: 0.65, d50: 0.2, hstar: 7, K1: 0.2,
     dbw: [[0, 30], [600, 28], [1500, 33]],
     build: () => { addStructure({ type: 'seawall', x1: 520, x2: 1050, y: DUNE_TOE + 2 }); },
-    blurb: 'The middle of Saco Bay: a wide, flat, fine-sand beach. Seawalls and riprap back its most built-up stretch. The Pier stands on open piles, so sand passes under it and it is not modelled. Net drift in Saco Bay is toward the north. The high-tide beach is about 28–35 m wide (MGS).' },
+    blurb: 'The middle of Saco Bay: a wide, flat, fine-sand beach. Seawalls and riprap back its most built-up stretch. The Pier stands on open piles, so sand passes under it and it is not modeled. Net drift in Saco Bay is toward the north. The high-tide beach is about 28–35 m wide (MGS).' },
   pinePoint: { nests: [[420, 2], [700, 2], [1020, 1]], name: 'Pine Point', normal: 135, turn: 57, expo: 0.6, d50: 0.2, hstar: 7, K1: 0.2, chicks: 3 / 13,
     dbw: [[200, 21], [450, 24], [750, 27], [1100, 23], [1500, 19]],
     build: () => { addStructure({ type: 'jetty', x: 200, tip: sh0(260) + 180 }); addStructure({ type: 'river', x: 100, w: 110, q: 5000, bridge: false, marsh: false }); },
@@ -1659,7 +1674,7 @@ const PLACES = {
       addStructure({ type: 'jetty', x: 430, tip: sh0(470) + 210 });
       addStructure({ type: 'seawall', x1: 850, x2: 1440, y: DUNE_TOE + 2 });
     },
-    blurb: 'Wells Harbor\'s twin rubble jetties (built 1961–65; the north one about 2,000 ft and the south one about 2,200 ft long in total, 425 ft or 130 m apart, ending about 8 ft below low water) guard the Webhannet River inlet at the NNE end, with Drakes Island beyond them. A seawall backs much of the developed Wells Beach to the south. The unarmored sand near the jetties is Maine\'s busiest plover beach: 23 pairs fledged 45 chicks in 2025 (about 2 per pair). The high-tide beach is about 45–55 m wide by the jetties and narrows to a few metres at the south end, while Drakes Island just north of the jetties has little dry sand (MGS). That pattern means sand drifts north along Wells Beach and piles up against the south jetty, so the sim\'s waves are set to push sand that way.' },
+    blurb: 'Wells Harbor\'s twin rubble jetties (built 1961–65; the north one about 2,000 ft and the south one about 2,200 ft long in total, 425 ft or 130 m apart, ending about 8 ft below low water) guard the Webhannet River inlet at the NNE end, with Drakes Island beyond them. A seawall backs much of the developed Wells Beach to the south. The unarmored sand near the jetties is Maine\'s busiest plover beach: 23 pairs fledged 45 chicks in 2025 (about 2 per pair). The high-tide beach is about 45–55 m wide by the jetties and narrows to a few meters at the south end, while Drakes Island just north of the jetties has little dry sand (MGS). That pattern means sand drifts north along Wells Beach and piles up against the south jetty, so the sim\'s waves are set to push sand that way.' },
   kennebunk: { nests: [], name: 'Kennebunk Beach', normal: 155, turn: 70, expo: 0.6, d50: 0.25, hstar: 7, K1: 0.2,
     dbw: [[130, 24], [400, 22], [700, 12], [1000, 7], [1200, 5], [1500, 4]],
     build: () => {
@@ -1668,7 +1683,7 @@ const PLACES = {
       addStructure({ type: 'jetty', x: 120, tip: sh0(160) + 130 });
       addStructure({ type: 'seawall', x1: 200, x2: 1300, y: DUNE_TOE + 2 });
     },
-    blurb: 'Gooch\'s, Middle, and Mother\'s beaches along Beach Avenue face south-southeast, with a long seawall behind them. The Kennebunk River reaches the sea at the ENE end between two short stone jetties (the west jetty is about 590 ft or 180 m long after its 1966 extension). Most waves here come from the south-southeast. With the seawall and no dry upper beach, there is no nesting habitat here. Gooch\'s high-tide beach is about 20–27 m wide near the river and only a few metres at the west end (MGS).' },
+    blurb: 'Gooch\'s, Middle, and Mother\'s beaches along Beach Avenue face south-southeast, with a long seawall behind them. The Kennebunk River reaches the sea at the ENE end between two short stone jetties (the west jetty is about 590 ft or 180 m long after its 1966 extension). Most waves here come from the south-southeast. With the seawall and no dry upper beach, there is no nesting habitat here. Gooch\'s high-tide beach is about 20–27 m wide near the river and only a few meters at the west end (MGS).' },
   ogunquit: { nests: [[280, 3], [600, 3], [920, 3], [1230, 3]], name: 'Ogunquit Beach', normal: 105, turn: 19, expo: 0.9, d50: 0.25, hstar: 8, K1: 0.2,
     dbw: [[0, 36], [500, 35], [1000, 33], [1500, 34]],
     build: () => { addStructure({ type: 'river', x: 1440, w: 45, q: 8000 }); },
@@ -1710,7 +1725,7 @@ function loadPlace(k) {
   chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.place === k));
   $('placeName').textContent = pl.name;
   $('placeBlurb').innerHTML = `<b>${pl.name}.</b> ${pl.blurb}` + (k === 'generic' ? '' : ' <span class="fine">This is a simplified 1.5 km stretch: structure sizes and positions are approximate, and the settings are teaching estimates, not a calibrated model. Press Start to run it.</span>');
-  if (k !== 'generic') { placed(); toast(`📍 Welcome to ${pl.name}! Press Start when you're ready.`); }
+  if (k !== 'generic') { placed(); toast(`Welcome to ${pl.name}! Press Start when you're ready.`); }
 }
 
 function resetBeach() {
@@ -1774,7 +1789,7 @@ const TERMS = [
     live: [['\\(H_0\\)', 'H0'], ['\\(H_b\\)', 'Hb'], ['\\(\\theta_0 \\to \\theta_b\\)', 'ang'], ['\\(\\theta_b\\) along the beach', 'thRange'], ['Surf zone', 'yB']] },
   { key: 'cross', core: true, c: 'blue', title: 'Beach breathing (cross-shore)', tag: '✓ always on',
     tex: String.raw`\begin{gathered}q_y = K\,(y_2-y_1-W_{eq})\\ W_{eq} = W_0 + W'\,\frac{0.068H_b+S}{B+1.28H_b}\end{gathered}`,
-    text: 'Big waves pull sand off the beach (line 1) out to line 2, where it builds a bar; calm waves bring it back. The lines move apart or together until their distance reaches \\(W_{eq}\\): fast in storms (days, about 150 per year) and slowly afterwards (weeks, about 8 per year). \\(W_0\\) is the calm distance from the Dean profile. This is why beaches are narrower in winter.',
+    text: 'Big waves pull sand off the beach (line 1) out to line 2, where it builds a bar; calm waves bring it back. The lines move apart or together until their distance reaches \\(W_{eq}\\): fast in storms (days, about 150 per year) and slowly afterward (weeks, about 8 per year). \\(W_0\\) is the calm distance from the Dean profile. This is why beaches are narrower in winter.',
     live: [['\\(W_{eq}\\) now', 'yeq'], ['\\(y_2-y_1\\) now', 'yc']] },
   { key: 'dune', core: true, c: 'blue', title: 'Dunes and wave run-up', tag: '✓ always on',
     tex: String.raw`\begin{gathered}TWL = \eta + \eta_T + S + R_2\\ R_2 \approx 1.1\sqrt{H_0L_0}\,\big(0.35\,\beta_f\;+\\ \tfrac12\sqrt{0.563\,\beta_f^2+0.004}\,\big)\\ \frac{dx_d}{dt} = \frac{4C_s\left(TWL-z_t\right)_+^2}{T\,(z_c-z_t)}\end{gathered}`,
@@ -1798,7 +1813,7 @@ const TERMS = [
     live: [['Wall with no dry beach', 'wallbare']], lock: 'Add a seawall' },
   { key: 'grass', c: 'grass', title: 'Dune grass', tag: 'from your planting',
     tex: String.raw`\begin{gathered}c(t) = 0.3 + 0.7\left(1 - e^{-t_g/2\,\mathrm{yr}}\right)\ \text{(cover)}\\ K_v = (1-\beta c)\,K \ \text{(erosion)},\quad K_v = (1+\gamma c)\,K \ \text{(recovery)}\\ m_d = 1 - 0.4\,c\ \text{(dune cut)},\quad m_r = 1 + 0.5\,c\ \text{(dune regrowth)}\\ \beta = 0.4,\quad \gamma = 0.3\\ \text{foredune: } \frac{dx_d}{dt} = -1.5\ \mathrm{m/yr}\ \text{under the grass}\end{gathered}`,
-    text: 'Beach grass roots bind the dune and its stems trap blowing sand. On planted stretches, storms pull sand off the beach and cut the dune more slowly, and both rebuild faster afterwards. New plantings are sparse (about 30% cover) and fill in over three to five years, and the protection grows with the cover: a new planting slows storm erosion about 12%, a mature one 40%. The grass spreads about 2 m a year along the beach and 1.5 m a year toward the water while the dry beach is wide, and the sand it traps builds a new foredune under it (up to 25 m out). Plovers still nest in sparse young grass and along its edge; only thick, established grass pushes them seaward. Grass does not stop sand drifting along the shore, and it dies where the sea reaches the dune.',
+    text: 'Beach grass roots bind the dune and its stems trap blowing sand. On planted stretches, storms pull sand off the beach and cut the dune more slowly, and both rebuild faster afterward. New plantings are sparse (about 30% cover) and fill in over three to five years, and the protection grows with the cover: a new planting slows storm erosion about 12%, a mature one 40%. The grass spreads about 2 m a year along the beach and 1.5 m a year toward the water while the dry beach is wide, and the sand it traps builds a new foredune under it (up to 25 m out). Plovers still nest in sparse young grass and along its edge; only thick, established grass pushes them seaward. Grass does not stop sand drifting along the shore, and it dies where the sea reaches the dune.',
     live: [['Planted', 'grassLen'], ['Cover', 'grassCover'], ['Still growing', 'grassOk'], ['New foredune', 'grassSpread']], lock: 'Plant dune grass' },
   { key: 'river', c: 'green', title: 'River sand supply', tag: 'from your rivers',
     tex: String.raw`q(x,t) = Q_r\,\delta(x-x_r)`,
@@ -1806,7 +1821,7 @@ const TERMS = [
     live: [['Supply', 'qr']], lock: 'Add a river' },
   { key: 'fill', c: 'green', title: 'Beach nourishment', tag: 'from your fills',
     tex: String.raw`q(x,t) = \frac{V}{\sqrt{2\pi}\,\sigma}\,e^{-(x-x_n)^2/2\sigma^2}\,\delta(t-t_n)`,
-    text: 'Trucks or dredges add a volume \\(V\\) of sand in one go. The bump then spreads along the shore (the heat equation again), feeding the neighbours and slowly flattening out. Sand dumped offshore forms a mound that shallows the water (so waves refract over it) and is pushed shoreward at a speed \\(u \\approx 150\\,H_b\\,(1 - h/h_*)\\) m/yr until it joins line 2; below the closure depth \\(h_*\\) it never moves.',
+    text: 'Trucks or dredges add a volume \\(V\\) of sand in one go. The bump then spreads along the shore (the heat equation again), feeding the neighbors and slowly flattening out. Sand dumped offshore forms a mound that shallows the water (so waves refract over it) and is pushed shoreward at a speed \\(u \\approx 150\\,H_b\\,(1 - h/h_*)\\) m/yr until it joins line 2; below the closure depth \\(h_*\\) it never moves.',
     live: [['Fills', 'nfill'], ['Total added', 'vfill']], lock: 'Add sand' },
   { key: 'storm', c: 'amber', title: 'Storm surge', tag: 'from your storms',
     tex: String.raw`W_{eq} = W_0 + W'\,\frac{0.068H_b + S}{B+1.28H_b}`,
@@ -1814,7 +1829,7 @@ const TERMS = [
     live: [['Surge \\(S\\)', 'surge'], ['Storms so far', 'nstorm']], lock: 'Send a storm' },
   { key: 'tide', c: 'navy', title: 'Tides and storm timing', tag: 'from your storms',
     tex: String.raw`\eta_T(t) = A\cos\frac{2\pi\,(t-t_{HW})}{12.42\ \mathrm{h}}`,
-    text: 'Maine\'s tides rise and fall about 2.6 m twice a day. During a storm the sim follows the tide hour by hour: the same surge on top of high tide reaches metres further up the beach than at low tide, so a storm that peaks at high tide cuts the dune much harder. Between storms the tide averages out.',
+    text: 'Maine\'s tides rise and fall about 2.6 m twice a day. During a storm the sim follows the tide hour by hour: the same surge on top of high tide reaches meters further up the beach than at low tide, so a storm that peaks at high tide cuts the dune much harder. Between storms the tide averages out.',
     live: [['Tide height \\(A\\)', 'tideR'], ['Tide now', 'tideNow'], ['Storm peaks at', 'timing']], lock: 'Send a storm' },
   { key: 'coast', c: 'rock', title: 'Waves blocked and focused by the coast', tag: 'from your headlands and jetties',
     tex: String.raw`\begin{gathered}H_b \to K\,H_b\\ K = \underbrace{\left(1-0.8\,S_h\right)}_{\text{blocked}}\;\underbrace{\left(1+0.25\,e^{-d/70\,\mathrm{m}}\right)}_{\text{focused}}\end{gathered}`,
@@ -1822,7 +1837,7 @@ const TERMS = [
     live: [['Headlands', 'nhead'], ['Biggest wave boost', 'kmax'], ['Calmest spot', 'kd']], lock: 'Add a headland or a jetty' },
   { key: 'slr', c: 'teal', title: 'Sea-level rise (Bruun rule)', tag: 'from the sea-level slider',
     tex: String.raw`\frac{\partial y_{1,2}}{\partial t} \mathrel{+}= -\frac{W_*}{h_*+B}\,\frac{d\eta}{dt}`,
-    text: 'As the sea rises, the whole beach profile shifts up and landward to keep its shape. Each millimetre of rise moves the shoreline back by \\(W_*/(h_*+B)\\) millimetres, often 50 to 100 times more.',
+    text: 'As the sea rises, the whole beach profile shifts up and landward to keep its shape. Each millimeter of rise moves the shoreline back by \\(W_*/(h_*+B)\\) millimeters, often 50 to 100 times more.',
     live: [['Rise rate', 'slrr'], ['Retreat', 'slrret'], ['Total rise', 'eta']], lock: 'Raise the sea level' }
 ];
 const COLVAR = { grass: 'var(--grass)', blue: 'var(--blue)', orange: 'var(--orange)', purple: 'var(--purple)', slate: 'var(--slate)', green: 'var(--green)', amber: 'var(--amber)', teal: 'var(--teal)', navy: '#3a5fa8', rock: '#7a7068', sand: '#b07a2a', money: '#2e7d32' };
@@ -1850,7 +1865,7 @@ function refreshTerms(flash) {
       el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${t.tag}</span></header><div class="tex">\\[${t.tex}\\]</div><p>${t.text}</p><dl class="live">${t.live.map(([k, id]) => `<div><dt>${k}</dt><dd data-live="${id}">–</dd></div>`).join('')}</dl>`;
     } else {
       el.classList.add('locked-card');
-      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">🔒 not on yet</span></header><div class="tex">\\[${t.tex}\\]</div><p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
+      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${ic('lock')} not on yet</span></header><div class="tex">\\[${t.tex}\\]</div><p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
     }
     (t.core ? core : extra).appendChild(el);
     const li = document.createElement('li'); li.style.setProperty('--c', COLVAR[t.c]);
@@ -1943,7 +1958,7 @@ function updateReadouts() {
   $('stWorst').textContent = `${sgn(Math.min(0, mn))} m`; $('stWorstS').textContent = mn < -0.5 ? `at ${Math.round((mnI + 0.5) * DX)} m` : 'none yet';
   $('stBest').textContent = `${sgn(Math.max(0, mx))} m`; $('stBestS').textContent = mx > 0.5 ? `at ${Math.round((mxI + 0.5) * DX)} m` : 'none yet';
   let risk = 0, lost = 0, vis = 0; for (const h of S.houses) { if (!houseVisible(h)) continue; vis++; const s = houseStatus(h); if (s === 'risk') risk++; if (s === 'gone') lost++; }
-  if (S.playing && S.alert && risk > S.alert.risk) toast('🏠 A house is now at risk!');
+  if (S.playing && S.alert && risk > S.alert.risk) toast('A house is now at risk!');
   $('stHouses').textContent = `${risk + lost} / ${vis}`;
   $('stHousesS').textContent = (lost ? `${lost} washed away, ${risk} at risk` : 'narrow beach or cut dune') ;
   $('stHouseBox').className = 'stat' + (risk + lost ? ' bad' : '');
@@ -1964,8 +1979,8 @@ function updateReadouts() {
   $('stNestBox').className = 'stat' + (nn && (nRisk || nLost || nWash) ? ' bad' : '');
   let tomb = 0; for (const s of S.structures) { if (s.type === 'breakwater') { const xm = (s.x1 + s.x2) / 2; if (s.y - shoreAt(xm) < 8) tomb++; } if (s.type === 'island' && islandFront(s, s.x) - shoreAt(s.x) < 8) tomb++; }
   if (S.playing && S.alert) {
-    if (nLost > S.alert.nLost) toast('🪹 A nesting area just lost its beach.');
-    if (tomb > S.alert.tomb) toast('🏝️ Tombolo! The beach has joined the breakwater.');
+    if (nLost > S.alert.nLost) toast('A nesting area just lost its beach.');
+    if (tomb > S.alert.tomb) toast('Tombolo! The beach has joined the breakwater.');
   }
   S.alert = { risk, nLost, tomb };
 }
@@ -2098,7 +2113,7 @@ function stepsRender() {
 function markStep(k) {
   if (!WEL.on || WEL.done.has(k)) return;
   WEL.done.add(k); stepsRender();
-  if (STEPS.every(x => WEL.done.has(x))) setTimeout(() => { toast('🎉 You\'ve got it! Now build something, or try a 🏆 Challenge.'); closeWelcome(); }, 1500);
+  if (STEPS.every(x => WEL.done.has(x))) setTimeout(() => { toast('You\'ve got it! Now build something, or try a Challenge.'); closeWelcome(); }, 1500);
 }
 function closeWelcome() {
   WEL.on = false; $('welcome').hidden = true; stepsRender();
@@ -2115,15 +2130,15 @@ $('helpBtn').addEventListener('click', () => {
 
 // ---------- "Show me around" tour ----------
 const TOUR = [
-  ['#placeBtn', '🗺️ Maine beaches', 'Load a real Maine beach, with its jetties, seawalls, and rivers already built, and read a little about it.'],
-  ['#stage', '🌊 The beach', 'Waves roll in from the top. The sand line moves as waves carry sand along the shore, and the little houses, dunes, and plover nests react.'],
-  ['.chartbox', '📈 What changed', 'Green means the beach grew, orange means it eroded, lined up with the beach above.'],
-  ['.ctlbar .timebar', '⏱️ Time', 'Start and pause the model here. Drag Speed to speed time up. Fast-forward jumps ahead a month at a time, and rewind steps back a month to see what happened.'],
-  ['#groupBar', '🧰 Build', 'Open a group, pick a tool in the tray below, then click the beach or the water. Hard fixes are rock structures; soft fixes add sand or hold it in place. Look tells you what anything is.'],
-  ['#btnNoreaster', '⛈️ Storms', 'Send a nor\'easter and watch the beach take a beating, then slowly heal. Tropical storms and sea-level rise are under Weather and sea level.'],
-  ['.stats', '📋 Scoreboard', 'How far the beach has moved, how much is left at high tide, houses at risk, and nesting shorebirds.'],
-  ['#tab-chal', '🏆 Challenges', 'Not sure what to try? Pick a goal, like saving Camp Ellis or growing a tombolo.'],
-  ['#uiSeg', '🔬 Simple or Explorer', 'Explorer adds more tools, the wave settings, and the math behind the model.']
+  ['#placeBtn', 'Maine beaches', 'Load a real Maine beach, with its jetties, seawalls, and rivers already built, and read a little about it.'],
+  ['#stage', 'The beach', 'Waves roll in from the top. The sand line moves as waves carry sand along the shore, and the little houses, dunes, and plover nests react.'],
+  ['.chartbox', 'What changed', 'Green means the beach grew, orange means it eroded, lined up with the beach above.'],
+  ['.ctlbar .timebar', 'Time', 'Start and pause the model here. Drag Speed to speed time up. Fast-forward jumps ahead a month at a time, and rewind steps back a month to see what happened.'],
+  ['#groupBar', 'Build', 'Open a group, pick a tool in the tray below, then click the beach or the water. Hard fixes are rock structures; soft fixes add sand or hold it in place. Look tells you what anything is.'],
+  ['#btnNoreaster', 'Storms', 'Send a nor\'easter and watch the beach take a beating, then slowly heal. Tropical storms and sea-level rise are under Weather and sea level.'],
+  ['.stats', 'Scoreboard', 'How far the beach has moved, how much is left at high tide, houses at risk, and nesting shorebirds.'],
+  ['#tab-chal', 'Challenges', 'Not sure what to try? Pick a goal, like saving Camp Ellis or growing a tombolo.'],
+  ['#uiSeg', 'Simple or Explorer', 'Explorer adds more tools, the wave settings, and the math behind the model.']
 ];
 let tourI = -1, tourEl = null, tourBubble = null;
 function tourTarget(sel) { const el = document.querySelector(sel); return sel.startsWith('#h') ? el.closest('section') : el; }
@@ -2167,7 +2182,7 @@ const gapsToStructures = () => {
 };
 const housesStanding = () => S.houses.filter(h => houseVisible(h)), housesLost = () => housesStanding().filter(h => h.gone).length;
 const CHALLENGES = [
-  { id: 'tombolo', emoji: '🏝️', title: 'Grow a tombolo', goal: 'Get the beach to grow out and join a breakwater or island within 15 years.', place: 'generic', years: 15, speed: 0.5,
+  { id: 'tombolo', icon: 'island', title: 'Grow a tombolo', goal: 'Get the beach to grow out and join a breakwater or island within 15 years.', place: 'generic', years: 15, speed: 0.5,
     setup() { setMode('custom'); S.H0 = 1.2; S.T = 9; S.th = 0; },
     hint: 'Waves are coming straight in. Try a long breakwater (or a big island) fairly close to the beach.',
     check() {
@@ -2175,7 +2190,7 @@ const CHALLENGES = [
       if (!isFinite(gap)) return { p: 0, text: 'Build a breakwater or island first' };
       return { p: clamp(1 - (gap - 12) / 140, 0, 1), text: gap < 12 ? 'Joined!' : `Closest gap: ${gap.toFixed(0)} m`, win: gap < 12 };
     } },
-  { id: 'houses', emoji: '🏠', title: 'Save Camp Ellis', goal: 'Keep every house standing for 25 years while the sea rises fast and nor\'easters hit at high tide.', place: 'campEllis', years: 25, speed: 1,
+  { id: 'houses', icon: 'house', title: 'Save Camp Ellis', goal: 'Keep every house standing for 25 years while the sea rises fast and nor\'easters hit at high tide.', place: 'campEllis', years: 25, speed: 1,
     setup() { S.slr = 12; S.timing = 'high'; setSeg('timingSeg', 'timing', 'high'); slr.value = S.slr; }, storms: [2, 5, 8, 11, 14, 17, 20, 23],
     hint: 'Watch the houses beside the jetty. Sand fills, dune grass, a seawall, or a groin can all buy time.',
     check(end) {
@@ -2183,16 +2198,16 @@ const CHALLENGES = [
       if (lost) return { p: 0, text: 'A house washed away', lose: `A house washed away in year ${Math.floor(S.t)}.` };
       return { p: (S.t - CHL.t0) / this.years, text: risk ? `${risk} house${risk > 1 ? 's' : ''} at risk` : 'All houses safe', win: end };
     } },
-  { id: 'plovers', emoji: '🐣', title: 'Plover paradise', goal: 'Help piping plovers fledge 160 chicks at Old Orchard Beach within 12 years.', place: 'oob', years: 12, speed: 0.6,
+  { id: 'plovers', icon: 'bird', title: 'Plover paradise', goal: 'Help piping plovers fledge 160 chicks at Old Orchard Beach within 12 years.', place: 'oob', years: 12, speed: 0.6,
     setup() {}, target: 160,
-    hint: 'Plovers need wide, open sand in front of the dunes. Use 🪹 Nesting area to rope off more spots where the beach is wide, and keep erosion away from them.',
+    hint: 'Plovers need wide, open sand in front of the dunes. Use Nesting area to rope off more spots where the beach is wide, and keep erosion away from them.',
     check(end) { const c = Math.floor(S.fledged); return { p: clamp(c / this.target, 0, 1), text: `${c} of ${this.target} chicks`, win: c >= this.target, lose: end && c < this.target ? `Only ${c} chicks fledged in ${this.years} years.` : null }; } },
-  { id: 'storms', emoji: '⛈️', title: 'Weather the storms', goal: 'This beach has already lost most of its sand. Get through 6 big nor\'easters at high tide without a single flooded or lost house.', place: 'generic', years: 12, speed: 0.6,
+  { id: 'storms', icon: 'storm', title: 'Weather the storms', goal: 'This beach has already lost most of its sand. Get through 6 big nor\'easters at high tide without a single flooded or lost house.', place: 'generic', years: 12, speed: 0.6,
     setup() {
       S.slr = 10; S.timing = 'high'; S.tideAmp = 1.8; setSeg('timingSeg', 'timing', 'high'); slr.value = S.slr; $('tide').value = S.tideAmp;
       for (let i = 0; i < N; i++) { S.yls[i] -= 95; S.y2[i] -= 95; S.y0[i] -= 95; } totals();          // a narrow, eroded beach
     }, storms: [1, 3, 5, 7, 9, 11],
-    hint: 'Once a dune is gone, waves pour over onto the road. Widen the beach with sand, plant dune grass, or armour it before the storms arrive.',
+    hint: 'Once a dune is gone, waves pour over onto the road. Widen the beach with sand, plant dune grass, or armor it before the storms arrive.',
     check(end) {
       if (S.floods || housesLost()) return { p: 0, text: 'Flooded!', lose: S.floods ? 'Waves washed over the dune and flooded a house.' : 'A house washed away.' };
       const done = (this.storms || []).filter(t => S.t - CHL.t0 > t + 0.02).length;
@@ -2202,7 +2217,7 @@ const CHALLENGES = [
 const CHL = { active: null, t0: 0, fired: new Set(), starting: false, wins: new Set() };
 try { JSON.parse(localStorage.getItem('shoreline-challenges') || '[]').forEach(id => CHL.wins.add(id)); } catch (e) {}
 function renderChallenges() {
-  $('chalList').innerHTML = CHALLENGES.map(c => `<button class="chal" type="button" data-ch="${c.id}"><span class="ce" aria-hidden="true">${c.emoji}</span><b>${c.title}</b><span class="cs">${CHL.wins.has(c.id) ? '✅ done' : ''}</span><span class="cg">${c.goal}</span></button>`).join('');
+  $('chalList').innerHTML = CHALLENGES.map(c => `<button class="chal" type="button" data-ch="${c.id}"><span class="ce" aria-hidden="true">${ic(c.icon)}</span><b>${c.title}</b><span class="cs">${CHL.wins.has(c.id) ? ic('check') + ' done' : ''}</span><span class="cg">${c.goal}</span></button>`).join('');
 }
 $('chalList').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (b) startChallenge(b.dataset.ch); });
 function startChallenge(id) {
@@ -2212,11 +2227,11 @@ function startChallenge(id) {
   def.setup(); syncSliders();
   CHL.active = def; CHL.t0 = S.t; CHL.fired = new Set();
   setSpeed(def.speed); placed();
-  $('placeBlurb').innerHTML = `<b>🏆 ${def.title}.</b> ${def.goal} <span class="fine">💡 ${def.hint}</span>`;
+  $('placeBlurb').innerHTML = `<b>${def.title}.</b> ${def.goal} <span class="fine">${def.hint}</span>`;
   $('chalBanner').hidden = false; challengeBanner(def.check(false));
   try { stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
-  toast(`🏆 ${def.title}: ${def.goal} Build what you like, then press ▶ Start.`);
-  setTimeout(() => toast('💡 ' + def.hint), 3800);
+  toast(`${def.title}: ${def.goal} Build what you like, then press ▶ Start.`);
+  setTimeout(() => toast('' + def.hint), 3800);
   setPlaying(false); refreshTerms(true);
 }
 function challengeBanner(st) {
@@ -2227,7 +2242,7 @@ function challengeBanner(st) {
     bn.innerHTML = '<div class="ct"></div><div class="bar"><i></i></div><div class="row2"><span class="cst"></span><button type="button" id="chalQuit">Give up</button></div>';
     $('chalQuit').onclick = () => endChallenge(null);
   }
-  const ct = `${def.emoji} ${def.title}`, cs = `Year ${yr} of ${def.years} · ${st.text}`, w = `${Math.round((st.p || 0) * 100)}%`;
+  const ct = `${def.title}`, cs = `Year ${yr} of ${def.years} · ${st.text}`, w = `${Math.round((st.p || 0) * 100)}%`;
   if (bn.querySelector('.ct').textContent !== ct) bn.querySelector('.ct').textContent = ct;
   if (bn.querySelector('.cst').textContent !== cs) bn.querySelector('.cst').textContent = cs;
   bn.querySelector('.bar i').style.width = w;
@@ -2249,9 +2264,9 @@ function endChallenge(won, st) {
   if (won) {
     CHL.wins.add(def.id); try { localStorage.setItem('shoreline-challenges', JSON.stringify([...CHL.wins])); } catch (e) {}
     renderChallenges(); confetti();
-    showModal(`<h3>🎉 You did it!</h3><p><b>${def.emoji} ${def.title}</b> complete${st && st.text ? ': ' + st.text.toLowerCase() : ''}, in year ${clamp(Math.ceil(S.t - CHL.t0 - 1e-6), 1, def.years)}.</p><div class="btns"><button class="btn primary" data-m="more">Try another challenge</button><button class="btn" data-m="close">Keep playing</button></div>`);
+    showModal(`<h3>You did it!</h3><p><b>${def.title}</b> complete${st && st.text ? ': ' + st.text.toLowerCase() : ''}, in year ${clamp(Math.ceil(S.t - CHL.t0 - 1e-6), 1, def.years)}.</p><div class="btns"><button class="btn primary" data-m="more">Try another challenge</button><button class="btn" data-m="close">Keep playing</button></div>`);
   } else {
-    showModal(`<h3>😬 Not this time</h3><p>${(st && st.lose) || ''}</p><p>💡 ${def.hint}</p><div class="btns"><button class="btn primary" data-m="again" data-id="${def.id}">Try again</button><button class="btn" data-m="close">Close</button></div>`);
+    showModal(`<h3>Not this time</h3><p>${(st && st.lose) || ''}</p><p>${def.hint}</p><div class="btns"><button class="btn primary" data-m="again" data-id="${def.id}">Try again</button><button class="btn" data-m="close">Close</button></div>`);
   }
 }
 function showModal(html) { const m = $('chalModal'); m.innerHTML = `<div class="card">${html}</div>`; m.hidden = false; }
@@ -2263,9 +2278,10 @@ $('chalModal').addEventListener('click', e => {
   if (b.dataset.m === 'more') $('challengeBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
 });
 function confetti() {
-  const em = ['🎉', '🐚', '🌊', '⭐', '🏖️', '🐣'], w = stage.clientWidth, h = stage.clientHeight;
-  for (let i = 0; i < 36; i++) {
-    const c = document.createElement('span'); c.className = 'confetti'; c.textContent = em[i % em.length];
+  // paper confetti in the beach colors: sand, sea, sage, tan rock and the four roofs
+  const cols = ['#efdcab', '#a9cfd2', '#c3d2a2', '#b39a77', '#c46a54', '#4f7f9c', '#d4a245', '#6f8f63'], w = stage.clientWidth, h = stage.clientHeight;
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement('span'); c.className = 'confetti'; c.style.background = cols[i % cols.length];
     c.style.left = Math.random() * w + 'px'; c.style.setProperty('--fall', (h * (0.7 + Math.random() * 0.4)) + 'px'); c.style.setProperty('--spin', (Math.random() * 720 - 360) + 'deg');
     c.style.animationDelay = (Math.random() * 0.6) + 's'; stage.appendChild(c); setTimeout(() => c.remove(), 3400);
   }
