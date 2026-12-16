@@ -3,90 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Build groins, jetties, headlands, breakwaters and dune grass on a sandy beach or a real Maine beach, choose the waves and seasons, time storms with the tide, watch dunes erode and waves wash over the road, protect shorebird nests, and see the math change as you go.">
+<meta name="description" content="Build groins, jetties, headlands, breakwaters, and dune grass on a sandy beach or a real Maine beach, choose the waves and seasons, time storms with the tide, watch dunes erode and waves wash over the road, protect shorebird nests, and see the math change as you go.">
 <title>Shoreline Sandbox</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏖️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612151637">
-<script src="js/mathjax-config.js?v=202612151637"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/style.css?v=202612151946">
+<script src="js/mathjax-config.js?v=202612151946"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js" async></script>
 
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div>
-      <h1><span aria-hidden="true">🏖️</span> Shoreline <span>Sandbox</span></h1>
-      <p>Explore shoreline evolution. Build groins, jetties and breakwaters on a 1.5&nbsp;km beach, choose the waves and the season, call in a storm, and watch where the sand goes. Everything you add changes the mathematical model below.</p>
+    <div class="brand">
+      <h1>Shoreline Sandbox</h1>
+      <p class="tagline">Build on a Maine beach and watch where the sand goes.</p>
     </div>
-    <div class="head-side">
-      <div class="head-ctl"><button type="button" class="btn help-btn" id="helpBtn" title="Show the three-step checklist and take the tour again">New here? Take a Tour</button><div class="seg ui-seg" id="uiSeg" role="group" aria-label="How much to show"><button type="button" data-ui="simple" title="The main tools only">🙂 Simple</button><button type="button" data-ui="explorer" title="Every tool, the wave settings and the math">🔬 Explorer</button></div>
-      <div class="seg theme-seg" id="themeSeg" role="group" aria-label="Colour theme">
-        <button type="button" data-theme-set="light">☀️ Light</button>
-        <button type="button" data-theme-set="dark">🌙 Dark</button>
-        <button type="button" data-theme-set="auto">🖥️ Auto</button>
-      </div></div>
-    <p class="frame-note" id="frameNote">Picture the beach facing east, like Saco Bay: north is to the left, south to the right, open ocean at the top.</p>
+    <div class="head-ctl">
+      <div class="placepick">
+        <button type="button" class="pill-btn" id="placeBtn" aria-expanded="false" aria-controls="placePop"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18 S4 11.5 4 8 A6 6 0 0 1 16 8 C16 11.5 10 18 10 18 Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="8" r="2" fill="currentColor"/></svg><span id="placeName">Pick a beach</span><svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8 L10 12 L14 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <section class="places place-pop" id="placePop" aria-labelledby="hPlaces" hidden>
+          <h2 id="hPlaces">Maine beaches</h2>
+          <div class="chips" id="placeChips" role="group" aria-label="Load a Maine beach"></div>
+          <p class="place-blurb" id="placeBlurb"></p>
+          <button type="button" class="blurb-more" id="blurbMore" hidden>more ▸</button>
+          <p class="frame-note" id="frameNote">Picture the beach facing east, like Saco Bay: north is to the left, south to the right, open ocean at the top.</p>
+        </section>
+      </div>
+      <button type="button" class="pill-btn help-btn" id="helpBtn" title="Show the three-step checklist and take the tour again">New here? Take a Tour</button>
+      <div class="seg ui-seg" id="uiSeg" role="group" aria-label="How much to show"><button type="button" data-ui="simple" title="The main tools only">Simple</button><button type="button" data-ui="explorer" title="Every tool, the wave settings, and the math">Explorer</button></div>
+
     </div>
   </header>
 
-  <div class="toprow">
-    <section class="timebar" aria-labelledby="hTime">
-        <h2 id="hTime">⏱️ Time</h2>
-        <span class="run-status" id="runStatus" role="status"></span>
-        <div class="tb-row playrow">
-          <button class="btn go" id="btnStart" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>Start model</button>
-          <button class="btn stop" id="btnPause" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/><rect x="8.3" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/></svg>Pause model</button>
-        </div>
-        <div class="tb-row transport">
-          <button class="btn" id="btnRew" type="button" title="Hold to go back through what happened since you pressed Start"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 1.5v11L1 7z M15 1.5v11L8 7z" fill="currentColor"/></svg>Rewind</button>
-          <button class="btn" id="btnFF" type="button" title="Speed up time (after the fastest speed it starts over at the slowest). After rewinding, hold to replay forward."><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1.5v11L8 7z M8 1.5v11L15 7z" fill="currentColor"/></svg>Fast-forward</button>
-        </div>
-        <div class="tb-row speedrow">
-          <label for="speed" class="tb-label">Speed</label>
-          <span class="sp-end" aria-hidden="true">slow</span>
-          <input type="range" id="speed" min="0" max="1000" step="1" aria-describedby="speedo">
-          <span class="sp-end" aria-hidden="true">fast</span>
-        </div>
-        <output id="speedo" class="mono" aria-live="polite"></output>
-        <div class="tb-row btns">
-          <button class="btn" id="btnReset" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 6.2A5.5 5.5 0 1 0 13.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.6 1.8v5.1H9.5z" fill="currentColor"/></svg>Reset beach and clock</button>
-        </div>
-      </section>
-    <section class="toolcol" aria-labelledby="hTools">
-      <h2 id="hTools">🧰 Build</h2>
-      <div class="toolbar" role="toolbar" aria-label="Tools" id="toolbar"></div>
-      <div class="tool-extras">
-        <div class="tsl-wrap"><label class="tsl" for="vol">🚚 Sand fill size <output id="volo" for="vol"></output></label>
-        <input type="range" id="vol" min="50000" max="500000" step="25000"></div>
-        <div class="tsl-wrap x-only"><label class="tsl" for="rw">🏞️ River width <output id="rwo" for="rw"></output></label>
-        <input type="range" id="rw" min="20" max="200" step="5"></div>
-        <div class="tsl-wrap x-only"><label class="tsl" for="rq">🟫 River sand <output id="rqo" for="rq"></output></label>
-        <input type="range" id="rq" min="0" max="120000" step="2000"></div>
-      </div>
-      <div class="tool-hint" id="toolHint"></div>
-    </section>
-    <section class="places" aria-labelledby="hPlaces">
-      <div class="places-row">
-        <h2 id="hPlaces">🗺️ Maine beaches</h2>
-        <div class="chips" id="placeChips" role="group" aria-label="Load a Maine beach"></div>
-      </div>
-      <p class="place-blurb" id="placeBlurb"></p>
-      <button type="button" class="blurb-more" id="blurbMore" hidden>more ▸</button>
-    </section>
-  </div>
-
   <div class="beachrow">
     <div class="stage" id="stage" data-tool="inspect">
-        <canvas id="beach" aria-label="Top-down view of the beach, waves and structures"></canvas>
+        <canvas id="beach" aria-label="Top-down view of the beach, waves, and structures"></canvas>
         <div class="ov ov-clock"><span class="pill mono" id="clock">Year 0 · Sep</span><span class="pill" id="waveTag">Year-round waves</span></div>
         <div class="ov ov-drift"><span class="pill" id="driftPill">Sand drift</span></div>
         <button type="button" class="ov ov-fs" id="btnFS" aria-label="Full screen" title="Full screen (on a phone, turn it sideways for the biggest beach)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Full screen</span></button>
         <div class="ov ov-fsbar" id="fsBar">
           <button type="button" id="fsPlay" aria-label="Start or pause"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span></button>
-          <button type="button" id="fsFF" aria-label="Faster"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1.5v11L8 7z M8 1.5v11L15 7z" fill="currentColor"/></svg><span>Faster</span></button>
+          <button type="button" id="fsFF" aria-label="Forward one month"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1.5v11L8 7z M8 1.5v11L15 7z" fill="currentColor"/></svg><span>+1 month</span></button>
           <button type="button" id="fsNor" aria-label="Send a nor'easter">🌬️<span>Storm</span></button>
           <button type="button" id="fsExit" aria-label="Exit full screen">✕<span>Exit</span></button>
         </div>
@@ -97,40 +57,90 @@
         <div class="ov ov-chal" id="chalBanner" hidden></div>
         <div class="ov ov-modal" id="chalModal" hidden></div>
         <div class="ov ov-tip" id="tip" hidden></div>
+        <div class="ov ov-edit" id="editCard" role="dialog" aria-labelledby="editTitle" hidden></div>
         <div class="ov ov-toasts" id="toasts" aria-live="polite"></div>
       </div>
     <div class="chartbox">
       <div class="chart-head">
-        <h2>📈 How far the shoreline has moved since the start</h2>
+        <h2>How far the shoreline has moved since the start</h2>
         <div class="legend"><span><i style="background:var(--green)"></i>Beach grew</span><span><i style="background:var(--orange)"></i>Beach eroded</span></div>
       </div>
       <canvas id="chart" aria-label="Shoreline change along the beach, lined up with the beach above"></canvas>
     </div>
-    <div class="stats" id="stats">
-        <div class="stat" id="stAvgBox"><div class="k">📏 Average change</div><div class="v" id="stAvg">0.0 m</div><div class="s">whole beach</div></div>
-        <div class="stat bad x-only"><div class="k">🌊 Most erosion</div><div class="v" id="stWorst">0 m</div><div class="s" id="stWorstS">—</div></div>
-        <div class="stat good x-only"><div class="k">🏖️ Most growth</div><div class="v" id="stBest">0 m</div><div class="s" id="stBestS">—</div></div>
-        <div class="stat" id="stTideBox"><div class="k">⛱️ High-tide beach</div><div class="v" id="stTide">0 m</div><div class="s" id="stTideS">dry sand at high tide</div></div>
-        <div class="stat" id="stHouseBox"><div class="k">🏠 Houses at risk</div><div class="v" id="stHouses">0 / 15</div><div class="s" id="stHousesS">beach under 15 m wide</div></div>
-        <div class="stat" id="stFloodBox"><div class="k">🌊 Floods</div><div class="v" id="stFloods">0</div><div class="s" id="stFloodsS">waves over the dune</div></div>
-        <div class="stat" id="stNestBox"><div class="k">🐣 Shorebird nests</div><div class="v" id="stNests">0 / 0</div><div class="s" id="stNestsS">safe nesting areas</div></div>
-      </div>
-
   </div>
 
-    <div class="controls">
+  <section class="ctlbar" aria-label="Controls">
+    <div class="timebar cb-group" role="group" aria-labelledby="hTime">
+      <h2 id="hTime" class="sr">Time</h2>
+      <button class="btn go" id="btnStart" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span>Start</span></button>
+      <button class="btn stop" id="btnPause" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="2.5" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/><rect x="8.3" y="1.5" width="3.2" height="11" rx="1" fill="currentColor"/></svg><span>Pause</span></button>
+      <button class="btn icon" id="btnRew" aria-label="Rewind" type="button" title="Back one month (hold to keep going)"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M8 1.5v11L1 7z M15 1.5v11L8 7z" fill="currentColor"/></svg><span class="sr">Rewind</span></button>
+      <button class="btn icon" id="btnFF" aria-label="Fast-forward" type="button" title="Run the model forward one month (hold to keep going)"><svg viewBox="0 0 16 14" aria-hidden="true"><path d="M1 1.5v11L8 7z M8 1.5v11L15 7z" fill="currentColor"/></svg><span class="sr">Fast-forward</span></button>
+      <div class="speedrow">
+        <label for="speed" class="tb-label">Speed</label>
+        <input type="range" id="speed" min="0" max="1000" step="1" aria-describedby="speedo">
+        <output id="speedo" aria-live="polite"></output>
+      </div>
+      <button class="btn reset" id="btnReset" aria-label="Reset beach and clock" title="Reset the beach and the clock" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 6.2A5.5 5.5 0 1 0 13.5 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M14.6 1.8v5.1H9.5z" fill="currentColor"/></svg><span>Reset</span></button>
+      <span class="run-status sr" id="runStatus" role="status"></span>
+    </div>
+    <div class="cb-sep" aria-hidden="true"></div>
+    <div class="cb-build">
+    <div class="cb-group groupbar" id="groupBar" role="toolbar" aria-label="Build"></div>
+    <div class="cb-sep" aria-hidden="true"></div>
+    <div class="cb-group cb-end">
+      <button class="btn storm" id="btnNoreaster" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 13 A4 4 0 0 1 6 5 A5 5 0 0 1 15 6 A3.5 3.5 0 0 1 15 13 Z M9 14 L7 18 M13 14 L11 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nor'easter</span></button>
+      
+    </div>
+    </div>
+  </section>
+
+  <section class="toolcol tray" aria-labelledby="hTools">
+    <h2 id="hTools">Look</h2>
+    <div class="toolbar" role="toolbar" aria-label="Tools" id="toolbar"></div>
+    <div class="tool-extras">
+        <div class="tsl-wrap"><label class="tsl" for="vol">🚚 Sand fill size <output id="volo" for="vol"></output></label>
+        <input type="range" id="vol" min="50000" max="500000" step="25000"></div>
+        <div class="tsl-wrap x-only"><label class="tsl" for="rw">🏞️ River width <output id="rwo" for="rw"></output></label>
+        <input type="range" id="rw" min="20" max="200" step="5"></div>
+        <div class="tsl-wrap x-only"><label class="tsl" for="rq">🟫 River sand <output id="rqo" for="rq"></output></label>
+        <input type="range" id="rq" min="0" max="120000" step="2000"></div>
+      </div>
+    <div class="tool-hint" id="toolHint"></div>
+  </section>
+
+  <div class="stats" id="stats">
+        <div class="stat" id="stAvgBox"><div class="k">Average change</div><div class="v" id="stAvg">0.0 m</div><div class="s">whole beach</div></div>
+        <div class="stat bad x-only"><div class="k">Most erosion</div><div class="v" id="stWorst">0 m</div><div class="s" id="stWorstS">—</div></div>
+        <div class="stat good x-only"><div class="k">Most growth</div><div class="v" id="stBest">0 m</div><div class="s" id="stBestS">—</div></div>
+        <div class="stat" id="stTideBox"><div class="k">High-tide beach</div><div class="v" id="stTide">0 m</div><div class="s" id="stTideS">dry sand at high tide</div></div>
+        <div class="stat" id="stHouseBox"><div class="k">Houses at risk</div><div class="v" id="stHouses">0 / 15</div><div class="s" id="stHousesS">beach under 15 m wide</div></div>
+        <div class="stat" id="stFloodBox"><div class="k">Floods</div><div class="v" id="stFloods">0</div><div class="s" id="stFloodsS">waves over the dune</div></div>
+        <div class="stat" id="stNestBox"><div class="k">Shorebird nests</div><div class="v" id="stNests">0 / 0</div><div class="s" id="stNestsS">safe nesting areas</div></div>
+      </div>
+
+  <section class="more" aria-label="More">
+    <div class="tabs" role="tablist" aria-label="More about the beach">
+      <button type="button" role="tab" id="tab-wx" aria-controls="pane-wx" aria-selected="true">Weather and sea level</button>
+      <button type="button" role="tab" id="tab-chal" aria-controls="pane-chal" aria-selected="false" tabindex="-1">Challenges</button>
+      <button type="button" role="tab" id="tab-how" aria-controls="pane-how" aria-selected="false" tabindex="-1">How the model works</button>
+      <button type="button" role="tab" id="tab-math" class="x-only" aria-controls="pane-math" aria-selected="false" tabindex="-1">The math</button>
+      <button type="button" role="tab" id="tab-adv" class="x-only" aria-controls="pane-adv" aria-selected="false" tabindex="-1">Advanced settings</button>
+    </div>
+    <div class="pane" role="tabpanel" id="pane-wx" aria-labelledby="tab-wx">
+      <div class="controls">
       <section class="ctl" aria-labelledby="hWaves">
-        <h2 id="hWaves">🌊 Waves and seasons</h2>
+        <h2 id="hWaves">Waves and seasons</h2>
         <div class="modes" id="modeSeg" role="group" aria-label="Wave climate">
           <div class="mode-row seasons">
-            <button data-mode="winter" style="--sc:#4f86d0">❄️ Winter</button>
-            <button data-mode="spring" style="--sc:#3a9d58">🌷 Spring</button>
-            <button data-mode="summer" style="--sc:#e39a1c">☀️ Summer</button>
-            <button data-mode="fall" style="--sc:#c45a28">🍂 Fall</button>
+            <button data-mode="winter" style="--sc:#4f7f9c">❄️ Winter</button>
+            <button data-mode="spring" style="--sc:#6f8f63">🌷 Spring</button>
+            <button data-mode="summer" style="--sc:#d4a245">☀️ Summer</button>
+            <button data-mode="fall" style="--sc:#c46a54">🍂 Fall</button>
           </div>
           <div class="mode-row">
-            <button data-mode="cycle" style="--sc:#2f78d6">🔁 Year-round</button>
-            <button data-mode="custom" class="x-only" style="--sc:#6a7680">🎛️ Custom</button>
+            <button data-mode="cycle" style="--sc:#2f6a73">🔁 Year-round</button>
+            <button data-mode="custom" class="x-only" style="--sc:#8f979a">🎛️ Custom</button>
           </div>
         </div>
         <p class="note" id="modeNote"></p>
@@ -157,13 +167,11 @@
         <div class="row x-only"><label for="h0">Wave height</label><input type="range" id="h0" min="0.2" max="3" step="0.05"><output id="h0o" for="h0"></output></div>
         <div class="row x-only"><label for="per">Wave period</label><input type="range" id="per" min="4" max="15" step="0.5"><output id="pero" for="per"></output></div>
       </section>
-
       <section class="ctl" aria-labelledby="hWx">
-        <h2 id="hWx">⛈️ Storms and sea level</h2>
-        <p class="sub">A few days of big waves and high water. Time slows down so you can watch.</p>
+        <h2 id="hWx">Storms and sea level</h2>
+        <p class="sub">A few days of big waves and high water. Time slows down so you can watch. Send a nor'easter from the bar under the beach, or a rarer, stronger tropical storm here.</p>
         <div class="btns">
-          <button class="btn storm" id="btnNoreaster">🌬️ Send a nor'easter</button>
-          <button class="btn storm trop" id="btnTropical">🌀 Send a tropical storm</button>
+                    <button class="btn storm trop" id="btnTropical">🌀 Send a tropical storm</button>
         </div>
         <div class="subrow x-only"><span>Storm peaks at</span><div class="seg" id="timingSeg" role="group" aria-label="Storm timing"><button type="button" data-timing="high">🌕 High tide</button><button type="button" data-timing="random">🎲 Random</button><button type="button" data-timing="low">🌑 Low tide</button></div></div>
         <div class="row x-only"><label for="tide">Tide height</label><input type="range" id="tide" min="0" max="2.5" step="0.1"><output id="tideo" for="tide"></output></div>
@@ -171,9 +179,11 @@
         <div class="row"><label for="slr">Sea-level rise</label><input type="range" id="slr" min="0" max="20" step="0.5"><output id="slro" for="slr"></output></div>
         <p class="note x-only">Portland, Maine's tide gauge has recorded roughly 2&nbsp;mm/yr since 1912. Try 10–15&nbsp;mm/yr for late-century projections.</p>
       </section>
-
+      </div>
+    </div>
+    <div class="pane" role="tabpanel" id="pane-chal" aria-labelledby="tab-chal" hidden>
       <section class="ctl" aria-labelledby="hChal" id="challengeBox">
-        <h2 id="hChal">🏆 Challenges</h2>
+        <h2 id="hChal">Challenges</h2>
         <p class="sub">Pick a goal. Each one loads a beach and runs the clock.</p>
         <div class="chal-list" id="chalList"></div>
         <details class="exp-more x-only"><summary>🧪 Experiments</summary>
@@ -185,85 +195,17 @@
         </div>
         </details>
       </section>
-
-      <section class="ctl x-only" aria-labelledby="hAdv">
-        <h2 id="hAdv">⚙️ Advanced settings</h2>
-        <p class="sub">The Maine beach buttons fill these in for each place.</p>
-        <div class="row"><label for="nrm">Beach faces</label><input type="range" id="nrm" min="0" max="359" step="1"><output id="nrmo" for="nrm"></output></div>
-        <div class="row"><label for="trn">Wave turning</label><input type="range" id="trn" min="-120" max="120" step="1"><output id="trno" for="trn"></output></div>
-        <div class="row"><label for="expo">Wave exposure</label><input type="range" id="expo" min="0.2" max="1.5" step="0.05"><output id="expoo" for="expo"></output></div>
-        <div class="row"><label for="k1">Sand mobility K₁</label><input type="range" id="k1" min="0.05" max="0.8" step="0.01"><output id="k1o" for="k1"></output></div>
-        <div class="row"><label for="d50">Grain size</label><input type="range" id="d50" min="0.15" max="1" step="0.05"><output id="d50o" for="d50"></output></div>
-        <div class="row"><label for="hs">Closure depth h*</label><input type="range" id="hs" min="4" max="14" step="0.5"><output id="hso" for="hs"></output></div>
-        <p class="note"><b>Beach faces</b> is the compass direction straight out to sea. <b>Wave turning</b> is how much headlands and the bay bend the offshore waves clockwise before they arrive. <b>Wave exposure</b> scales the offshore wave heights (below 1 for sheltered bays). K₁ scales every transport rate (GENESIS uses 0.1–1). Coarser sand gives a steeper profile and a narrower surf zone. The closure depth is how deep waves move sand; the berm height B is fixed at 2&nbsp;m.</p>
-      </section>
     </div>
-
-  <section class="mathsec collapsed x-only" id="math" aria-labelledby="hMath">
-    <div class="math-head">
-      <div class="math-title"><h2 id="hMath">🧮 The math behind your beach</h2>
-      <button class="btn math-toggle" id="mathToggle" type="button" aria-expanded="false" aria-controls="mathBody"><span class="chev" aria-hidden="true">▾</span> <span class="lbl">Show the math</span></button></div>
-      <p>The model tracks the shoreline \(y_1\) and an offshore contour \(y_2\) at every spot \(x\) along the beach as time \(t\) passes. Some parts of the equation are always working; others switch on when you build something, add sand or change the weather. New parts appear in colour.</p>
-    </div>
-    <div class="math-body" id="mathBody" hidden>
-    <div class="math-top">
-      <div class="math-left">
-        <div class="master-card">
-          <div class="mc-label">The equation right now</div>
-          <div class="master" id="master"></div>
-        </div>
-        <h3 class="mgroup-h">✅ Always on <span>the core of every beach</span></h3>
-        <div class="terms" id="termsCore"></div>
-      </div>
-      <div class="math-right">
-      <div class="parts-card">
-        <div class="mc-label">What's in it</div>
-        <div class="parts-cols" id="parts">
-          <div><div class="parts-h">✅ Always on</div><ul class="parts" id="partsCore"></ul></div>
-          <div><div class="parts-h">✨ Added by you</div><ul class="parts" id="partsExtra"></ul></div>
-        </div>
-        <p class="parts-key"><i></i> faded, dashed = not switched on yet</p>
-
-      </div>
-        <div class="gloss-card glossary">
-          <div class="mc-label">What the symbols mean</div>
-          <dl>
-            <dt>\(x\)</dt><dd>distance along the beach (0 at the left end)</dd>
-            <dt>\(y_1,\ y_2\)</dt><dd>line 1, the shoreline, and line 2, the offshore contour at depth \(h_1\), both measured seaward from the road</dd>
-            <dt>\(Q_1,\ Q_2\)</dt><dd>longshore sand transport along each line, m³ per year (positive = moving to the right)</dd>
-            <dt>\(D_1,\ D_2,\ D\)</dt><dd>height of the profile each line carries: \(B + h_1\), \(h_* - h_1\), and the total \(h_* + B\)</dd>
-            <dt>\(q_y,\ W_{eq}\)</dt><dd>cross-shore sand flow between the lines, and their equilibrium distance apart</dd>
-            <dt>\(\psi,\ k,\ \omega\)</dt><dd>wave phase, wave number and angular frequency; crests are lines of equal \(\psi\)</dd>
-            <dt>\(H_0,\ T,\ \theta_0\)</dt><dd>offshore wave height, period and approach angle</dd>
-            <dt>\(H_b,\ \theta_b\)</dt><dd>wave height and angle where waves break</dd>
-            <dt>\(C_g\)</dt><dd>speed of wave energy at breaking, \(\sqrt{g\,h_b}\)</dd>
-            <dt>\(\phi_i\)</dt><dd>local tilt of line \(i\)</dd>
-            <dt>\(a_1,\ a_2\)</dt><dd>transport constants, built from \(K_1,\ K_2\), sand density and porosity</dd>
-            <dt>\(A\)</dt><dd>profile shape factor from grain size (Dean profile \(h = A\,d^{2/3}\))</dd>
-            <dt>\(S,\ \eta\)</dt><dd>storm surge, and mean sea level</dd>
-            <dt>\(W_0,\ W',\ W_*\)</dt><dd>calm distance between the lines, storm response width, and the width of profile that moves with sea level</dd>
-            <dt>\(\eta_T\)</dt><dd>the tide (height above mean sea level)</dd>
-            <dt>\(R_2,\ TWL\)</dt><dd>wave run-up up the beach, and the total water level: sea level + tide + surge + run-up</dd>
-            <dt>\(x_d\)</dt><dd>how far the dune has been cut back</dd>
-            <dt>\(z_t,\ z_c\)</dt><dd>height of the dune toe and crest above sea level</dd>
-          </dl>
-        </div>
-      </div>
-    </div>
-    <h3 class="mgroup-h">✨ Added by you <span>switch these on from the beach</span></h3>
-    <div class="terms" id="termsExtra"></div>
-    </div>
-  </section>
-
-  <div class="about">
-    <details class="about-box">
+    <div class="pane" role="tabpanel" id="pane-how" aria-labelledby="tab-how" hidden>
+      <div class="about">
+    <details class="about-box" open>
       <summary><h2>🔬 How the model works</h2></summary>
       <p>This is a <b>two-line model</b> (Bakker, 1968), a step up from the classic one-line model of Pelnard-Considère (1956). It follows two lines along the beach: the shoreline, and an offshore depth contour about 2.5&nbsp;m deep (the dotted line in the sea). Each line moves back and forth as sand flows along the shore, and sand also moves between them: storms pull it off the beach onto an offshore bar, and calm waves bring it back. Short groins block only the inner line; long ones block both.</p>
       <p>Waves that arrive at an angle drive a current in the surf zone that carries sand along the beach. Where that flow speeds up, the beach loses sand and retreats; where it slows down (behind a groin, in the calm lee of a breakwater) the beach builds out. Sea-level rise shifts the whole profile landward (the Bruun rule).</p>
       <p><b>Refraction and diffraction.</b> The sim computes the wave crests over the whole sea bed by solving the eikonal equation for the wave phase, with the water depth from the two lines and the wave speed from linear wave theory. Crests slow down and bend to face the shore in shallow water (refraction), and wrap around the ends of structures into their shadows (diffraction). The wave angle where they break drives the sand, so salients behind breakwaters and the calm lee of groins come from the waves themselves.</p>
       <p><b>Tides, dunes and overwash.</b> During a storm the sim resolves the tide (Maine's semidiurnal tide, 12.42 hours). Waves run up the beach (Stockdon et al., 2006); when sea level + tide + surge + run-up climbs above the dune toe, the dune is cut back (Larson et al., 2004, with coefficients fit to Camp Ellis). A wide beach lifts the toe, so it shields the dune. Once the dune is gone, waves wash over onto the road and flood houses. Between storms, wind slowly rebuilds dunes on wide beaches.</p>
       <p><b>Waves blocked and focused.</b> Headlands and long jetties shape the waves that reach the beach. A rocky headland blocks waves arriving from its side, leaving a calm shadow in its lee, and no sand gets around it. Waves that hit a headland or a long jetty bounce back and pile up on top of the incoming waves, so the beach just updrift sees waves up to 25% bigger (as beside the Camp Ellis jetty).</p>
-      <p><b>Dune grass.</b> Planted beach grass binds the dune with its roots and traps blowing sand. Its effect grows as the planting fills in: new plantings start at about 30% cover and thicken over three to five years, and at full cover the model makes storm erosion of the beach and dune 40% slower, beach recovery 30% faster and dune regrowth 50% faster (illustrative values); at 30% cover it does about a third of that. Grass does not change longshore drift, and it stops working where the sea reaches the dune.</p>      <p><b>Shorebirds.</b> Piping plovers and least terns, both endangered in Maine, nest on open, dry sand in front of the dunes from May through August. A nesting area stays safe while there is at least 20&nbsp;m of dry beach in front of the dune, is at risk below that, and is lost below 8&nbsp;m (for example in front of a seawall). A storm during nesting season washes out nests on narrow beaches. At the end of each season, safe areas fledge about 1.44 chicks per pair, Maine's statewide rate in 2025 (Camp Ellis and Pine Point use their own, much lower 2025 rate of about 0.23, and Wells its record 2). A colony needs roughly 1.25 chicks per pair just to hold steady, so colonies above that slowly grow and those below it shrink. Plovers nest in open sand and sparse young grass; only thick, established grass that has built out onto the beach pushes them toward the water.</p>
+      <p><b>Dune grass.</b> Planted beach grass binds the dune with its roots and traps blowing sand. Its effect grows as the planting fills in: new plantings start at about 30% cover and thicken over three to five years, and at full cover the model makes storm erosion of the beach and dune 40% slower, beach recovery 30% faster, and dune regrowth 50% faster (illustrative values); at 30% cover it does about a third of that. Grass does not change longshore drift, and it stops working where the sea reaches the dune.</p>      <p><b>Shorebirds.</b> Piping plovers and least terns, both endangered in Maine, nest on open, dry sand in front of the dunes from May through August. A nesting area stays safe while there is at least 20&nbsp;m of dry beach in front of the dune, is at risk below that, and is lost below 8&nbsp;m (for example in front of a seawall). A storm during nesting season washes out nests on narrow beaches. At the end of each season, safe areas fledge about 1.44 chicks per pair, Maine's statewide rate in 2025 (Camp Ellis and Pine Point use their own, much lower 2025 rate of about 0.23, and Wells its record 2). A colony needs roughly 1.25 chicks per pair just to hold steady, so colonies above that slowly grow and those below it shrink. Plovers nest in open sand and sparse young grass; only thick, established grass that has built out onto the beach pushes them toward the water.</p>
       <p>The sim solves the shoreline equations with finite differences on 150 cells, each 10&nbsp;m long, taking hundreds of small time steps per second, and recomputes the wave field on a 5&nbsp;m grid (about 42,000 points) four times a second with a fast-sweeping solver.</p>
     </details>
     <details class="about-box">
@@ -272,7 +214,7 @@
         <li>Line models assume gently curving shorelines. Where a shoreline turns sharply (the sides of a tombolo, say) the sim caps the wave angle used for sand transport at 45° and lets over-steep stretches slump sideways, so tombolos and salients come out smooth and a little broader than a detailed 2D model would give.</li>
         <li>The wave field uses geometric (ray) optics: refraction and the bending of crests around obstacles are included, but wave heights in shadows use a simpler sheltering factor, and the sea bed is idealized from two contour lines.</li>
         <li>Wave conditions are monthly averages rather than real, hour-by-hour sea states, so drift rates are on the high side.</li>
-        <li>Dunes and overwash are simplified to one number per 10&nbsp;m of beach; tidal inlets, rip currents and wave reflection off seawalls are not modelled.</li>
+        <li>Dunes and overwash are simplified to one number per 10&nbsp;m of beach; tidal inlets, rip currents, and wave reflection off seawalls are not modelled.</li>
         <li>The season climate is illustrative: winter swell from the east–northeast, calm summers with south–southeast swell, shaped by the UNE Camp Ellis buoy record and NOAA buoy 44007.</li>
       </ul>
       <p>Use it to build intuition, not to forecast a real beach.</p>
@@ -302,8 +244,89 @@
         <li>Maine beach presets: <a href="https://www.maine.gov/dacf/mgs/explore/marine/virtual/saco/virtual_saco_bay.pdf" target="_blank" rel="noopener">Maine Geological Survey, Saco Bay coastal processes</a>; <a href="https://www.nae.usace.army.mil/Missions/Projects-Topics/Camp-Ellis/" target="_blank" rel="noopener">USACE Camp Ellis project</a>; <a href="https://www.pressherald.com/2026/07/09/sacos-camp-ellis-jetty-project-is-underway-heres-what-you-need-to-know/" target="_blank" rel="noopener">Press Herald (2026), Camp Ellis spur jetty</a>; <a href="https://en.wikipedia.org/wiki/Webhannet_River" target="_blank" rel="noopener">Webhannet River and Wells Harbor jetties</a>; <a href="https://digitalmaine.com/cgi/viewcontent.cgi?article=1636&amp;context=mgs_publications" target="_blank" rel="noopener">MGS (2024), Shoreline dynamics at Popham Beach</a>.</li>
       </ol>
     </details>
-  </div>
+      </div>
+    </div>
+    <div class="pane" role="tabpanel" id="pane-math" aria-labelledby="tab-math" hidden>
+      <section class="mathsec collapsed x-only" id="math" aria-labelledby="hMath">
+    <div class="math-head">
+      <div class="math-title"><h2 id="hMath">🧮 The math behind your beach</h2>
+      <button class="btn math-toggle" id="mathToggle" type="button" aria-expanded="false" aria-controls="mathBody"><span class="chev" aria-hidden="true">▾</span> <span class="lbl">Show the math</span></button></div>
+      <p>The model tracks the shoreline \(y_1\) and an offshore contour \(y_2\) at every spot \(x\) along the beach as time \(t\) passes. Some parts of the equation are always working; others switch on when you build something, add sand, or change the weather. New parts appear in colour.</p>
+    </div>
+    <div class="math-body" id="mathBody" hidden>
+    <div class="math-top">
+      <div class="math-left">
+        <div class="master-card">
+          <div class="mc-label">The equation right now</div>
+          <div class="master" id="master"></div>
+        </div>
+        <h3 class="mgroup-h">✅ Always on <span>the core of every beach</span></h3>
+        <div class="terms" id="termsCore"></div>
+      </div>
+      <div class="math-right">
+      <div class="parts-card">
+        <div class="mc-label">What's in it</div>
+        <div class="parts-cols" id="parts">
+          <div><div class="parts-h">✅ Always on</div><ul class="parts" id="partsCore"></ul></div>
+          <div><div class="parts-h">✨ Added by you</div><ul class="parts" id="partsExtra"></ul></div>
+        </div>
+        <p class="parts-key"><i></i> faded, dashed = not switched on yet</p>
+
+      </div>
+        <div class="gloss-card glossary">
+          <div class="mc-label">What the symbols mean</div>
+          <dl>
+            <dt>\(x\)</dt><dd>distance along the beach (0 at the left end)</dd>
+            <dt>\(y_1,\ y_2\)</dt><dd>line 1, the shoreline, and line 2, the offshore contour at depth \(h_1\), both measured seaward from the road</dd>
+            <dt>\(Q_1,\ Q_2\)</dt><dd>longshore sand transport along each line, m³ per year (positive = moving to the right)</dd>
+            <dt>\(D_1,\ D_2,\ D\)</dt><dd>height of the profile each line carries: \(B + h_1\), \(h_* - h_1\), and the total \(h_* + B\)</dd>
+            <dt>\(q_y,\ W_{eq}\)</dt><dd>cross-shore sand flow between the lines, and their equilibrium distance apart</dd>
+            <dt>\(\psi,\ k,\ \omega\)</dt><dd>wave phase, wave number, and angular frequency; crests are lines of equal \(\psi\)</dd>
+            <dt>\(H_0,\ T,\ \theta_0\)</dt><dd>offshore wave height, period, and approach angle</dd>
+            <dt>\(H_b,\ \theta_b\)</dt><dd>wave height and angle where waves break</dd>
+            <dt>\(C_g\)</dt><dd>speed of wave energy at breaking, \(\sqrt{g\,h_b}\)</dd>
+            <dt>\(\phi_i\)</dt><dd>local tilt of line \(i\)</dd>
+            <dt>\(a_1,\ a_2\)</dt><dd>transport constants, built from \(K_1,\ K_2\), sand density, and porosity</dd>
+            <dt>\(A\)</dt><dd>profile shape factor from grain size (Dean profile \(h = A\,d^{2/3}\))</dd>
+            <dt>\(S,\ \eta\)</dt><dd>storm surge, and mean sea level</dd>
+            <dt>\(W_0,\ W',\ W_*\)</dt><dd>calm distance between the lines, storm response width, and the width of profile that moves with sea level</dd>
+            <dt>\(\eta_T\)</dt><dd>the tide (height above mean sea level)</dd>
+            <dt>\(R_2,\ TWL\)</dt><dd>wave run-up up the beach, and the total water level: sea level + tide + surge + run-up</dd>
+            <dt>\(x_d\)</dt><dd>how far the dune has been cut back</dd>
+            <dt>\(z_t,\ z_c\)</dt><dd>height of the dune toe and crest above sea level</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+    <h3 class="mgroup-h">✨ Added by you <span>switch these on from the beach</span></h3>
+    <div class="terms" id="termsExtra"></div>
+    </div>
+  </section>
+    </div>
+    <div class="pane" role="tabpanel" id="pane-adv" aria-labelledby="tab-adv" hidden>
+      <section class="ctl x-only" aria-labelledby="hAdv">
+        <h2 id="hAdv">Advanced settings</h2>
+        <p class="sub">The Maine beach buttons fill these in for each place.</p>
+        <div class="row"><label for="nrm">Beach faces</label><input type="range" id="nrm" min="0" max="359" step="1"><output id="nrmo" for="nrm"></output></div>
+        <div class="row"><label for="trn">Wave turning</label><input type="range" id="trn" min="-120" max="120" step="1"><output id="trno" for="trn"></output></div>
+        <div class="row"><label for="expo">Wave exposure</label><input type="range" id="expo" min="0.2" max="1.5" step="0.05"><output id="expoo" for="expo"></output></div>
+        <div class="row"><label for="k1">Sand mobility K₁</label><input type="range" id="k1" min="0.05" max="0.8" step="0.01"><output id="k1o" for="k1"></output></div>
+        <div class="row"><label for="d50">Grain size</label><input type="range" id="d50" min="0.15" max="1" step="0.05"><output id="d50o" for="d50"></output></div>
+        <div class="row"><label for="hs">Closure depth h*</label><input type="range" id="hs" min="4" max="14" step="0.5"><output id="hso" for="hs"></output></div>
+        <p class="note"><b>Beach faces</b> is the compass direction straight out to sea. <b>Wave turning</b> is how much headlands and the bay bend the offshore waves clockwise before they arrive. <b>Wave exposure</b> scales the offshore wave heights (below 1 for sheltered bays). K₁ scales every transport rate (GENESIS uses 0.1–1). Coarser sand gives a steeper profile and a narrower surf zone. The closure depth is how deep waves move sand; the berm height B is fixed at 2&nbsp;m.</p>
+      </section>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Shoreline Sandbox · a two-line shoreline model with Maine beach presets.</span>
+    <span class="theme-pick">Colours <div class="seg theme-seg" id="themeSeg" role="group" aria-label="Colour theme">
+        <button type="button" data-theme-set="light" title="Light"><span aria-hidden="true">☀️</span><span class="sr">Light</span></button>
+        <button type="button" data-theme-set="dark" title="Dark"><span aria-hidden="true">🌙</span><span class="sr">Dark</span></button>
+        <button type="button" data-theme-set="auto" title="Match my device"><span aria-hidden="true">Auto</span><span class="sr"> theme</span></button>
+      </div></span>
+  </footer>
 </div>
-<script src="js/sandbox.js?v=202612151637"></script>
+<script src="js/sandbox.js?v=202612151946"></script>
 </body>
 </html>

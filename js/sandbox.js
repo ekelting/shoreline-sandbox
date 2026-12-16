@@ -19,7 +19,7 @@ const STORMS = {
   noreaster: { name: "Nor'easter", H0: 4.5, T: 11, th: 24, surge: 0.9, days: 3 },
   tropical:  { name: 'Tropical storm', H0: 4.0, T: 13, th: -28, surge: 0.6, days: 2 }
 };
-const COL = { groin: '#d95926', jetty: '#d95926', tgroin: '#d95926', spur: '#d95926', headland: '#6b625a', breakwater: '#8a55c9', island: '#6d8f4e', seawall: '#7a8790', grass: '#4f8a3a', river: '#1fa37a', fill: '#1fa37a', storm: '#c98500', slr: '#1690a0', drift: '#2f78d6' };
+const COL = { groin: '#c46a54', jetty: '#c46a54', tgroin: '#c46a54', spur: '#c46a54', headland: '#9a7b55', breakwater: '#8a6a7e', island: '#a5814f', seawall: '#9b968c', grass: '#6f8f4e', river: '#4f7f9c', fill: '#b08a50', storm: '#d4a245', slr: '#2f6a73', drift: '#4f7f9c' };
 const START_MONTH = 8; // September
 
 // ---------- state ----------
@@ -114,7 +114,7 @@ function heads() {
   const out = [];
   for (const s of S.structures) {
     if (s.type === 'breakwater') out.push({ xa: s.x1, xb: s.x2, y: s.y });
-    if (s.type === 'island') out.push({ xa: s.x - s.rx * 0.85, xb: s.x + s.rx * 0.85, y: s.y });
+    if (s.type === 'island') out.push({ xa: s.x - islHX(s) * 0.85, xb: s.x + islHX(s) * 0.85, y: s.y });
     const hsp = headSpan(s); if (hsp) out.push({ xa: hsp[0], xb: hsp[1], y: s.tip });
   }
   return out;
@@ -161,7 +161,17 @@ function depthAt(X, Y) {
   const wid = Math.max(3, S.y2[i] - S.yls[i]);
   return d < wid ? H1() * Math.pow(d / wid, 2 / 3) : Aprof() * Math.pow(d - wid + Weq0(), 2 / 3);
 }
-const islandFront = (s, X) => { const u = (X - s.x) / s.rx; return Math.abs(u) < 1 ? s.y - s.ry * Math.sqrt(1 - u * u) : Infinity; };
+// islands are ellipses with half-length rx along their long axis, half-width ry, turned by rot (radians, from the
+// shoreline direction toward the sea); islHX / islHY are their half extents along and across the beach
+const islHX = s => Math.hypot(s.rx * Math.cos(s.rot || 0), s.ry * Math.sin(s.rot || 0));
+const islHY = s => Math.hypot(s.rx * Math.sin(s.rot || 0), s.ry * Math.cos(s.rot || 0));
+const inIsland = (s, X, Y, k = 1) => { const c = Math.cos(s.rot || 0), n = Math.sin(s.rot || 0), dx = X - s.x, dy = Y - s.y, u = (dx * c + dy * n) / s.rx, v = (-dx * n + dy * c) / s.ry; return u * u + v * v <= k; };
+// the landward edge of the island at X (where it faces the beach), or Infinity if X misses it
+const islandFront = (s, X) => {
+  const c = Math.cos(s.rot || 0), n = Math.sin(s.rot || 0), a2 = s.rx * s.rx, b2 = s.ry * s.ry, dx = X - s.x;
+  const A = n * n / a2 + c * c / b2, B = 2 * dx * c * n * (1 / a2 - 1 / b2), C = dx * dx * (c * c / a2 + n * n / b2) - 1, D = B * B - 4 * A * C;
+  return D < 0 ? Infinity : s.y + (-B - Math.sqrt(D)) / (2 * A);
+};
 // nearshore (offshore) nourishment: a mound of sand in the water. Waves push it toward shore, fastest in shallow water;
 // when it reaches line 2 it merges into the nearshore profile, and calm waves then carry it up onto the beach.
 // Below the closure depth waves can't move it, so it just sits there.
@@ -228,7 +238,7 @@ function prep(w) {
   const lee = new Float64Array(N).fill(1e9);
   for (const s of S.structures) {
     if (s.type === 'breakwater') for (let i = cellOf(s.x1); i <= cellOf(s.x2); i++) lee[i] = Math.min(lee[i], s.y);
-    if (s.type === 'island') for (let i = cellOf(s.x - s.rx); i <= cellOf(s.x + s.rx); i++) lee[i] = Math.min(lee[i], islandFront(s, (i + 0.5) * DX));
+    if (s.type === 'island') for (let i = cellOf(s.x - islHX(s)); i <= cellOf(s.x + islHX(s)); i++) lee[i] = Math.min(lee[i], islandFront(s, (i + 0.5) * DX));
     const hsp = headSpan(s); if (hsp) for (let i = cellOf(hsp[0]); i <= cellOf(hsp[1]); i++) lee[i] = Math.min(lee[i], s.tip);
   }
   return { soft: softMask(), wall: wallMask(), veg: vegReach(), skip, lee };
@@ -258,7 +268,8 @@ function step(dt, w, pre) {
   // groins: each line loses the part of its share of the surf zone that the groin reaches
   for (const s of S.structures) {
     if (!isStem(s)) continue;
-    const gi = s.face, y1f = 0.5 * (y[gi - 1] + y[gi]), wf = Math.max(0, 0.5 * (y2[gi - 1] + y2[gi]) - y1f), yB = YB[gi];
+    // measured on the updrift side: once the sand piled against it reaches the tip, sand flows round it (GENESIS bypassing)
+    const gi = s.face, up = Q[gi] >= 0 ? gi - 1 : gi, y1f = y[up], wf = Math.max(0, y2[up] - y1f), yB = YB[gi];
     const a = Math.min(wf, yB), b = s.tip - y1f;
     let b1 = a > 0.5 ? 1 - clamp(b, 0, a) / a : (b > 0 ? 0 : 1);
     let b2 = yB - a > 0.5 ? 1 - clamp(b - a, 0, yB - a) / (yB - a) : 1;
@@ -328,7 +339,7 @@ function step(dt, w, pre) {
   // constraints
   for (const s of S.structures) {
     if (s.type === 'seawall') for (let i = s.i1; i <= s.i2; i++) if (S.yls[i] < s.y) { y2[i] -= (s.y - S.yls[i]) * D1 / D2; S.yls[i] = s.y; }
-    if (s.type === 'island') for (let i = cellOf(s.x - s.rx); i <= cellOf(s.x + s.rx); i++) capAt(i, islandFront(s, (i + 0.5) * DX) - 3);
+    if (s.type === 'island') for (let i = cellOf(s.x - islHX(s)); i <= cellOf(s.x + islHX(s)); i++) capAt(i, islandFront(s, (i + 0.5) * DX) - 3);
     if (s.type === 'breakwater') {
       const i1 = Math.max(0, Math.floor(s.x1 / DX)), i2 = Math.min(N - 1, Math.floor(s.x2 / DX));
       for (let i = i1; i <= i2; i++) capAt(i, s.y - 4);
@@ -370,8 +381,8 @@ function resize() {
   // view is squeezed top-to-bottom (at most to 45%) instead of pushing the chart off the bottom
   const natural = YL * sc; let avail = natural;
   if (window.innerWidth > 900) {
-    const cb = document.querySelector('.chartbox'), tr = document.querySelector('.toprow'), hd = document.querySelector('header.top');
-    const below = (cb ? cb.offsetHeight : 130) + 16, rowH = tr ? tr.offsetHeight + 10 : 0, headH = hd ? hd.offsetHeight + 28 : 0;
+    const cb = document.querySelector('.chartbox'), hd = document.querySelector('header.top'), bar = document.querySelector('.ctlbar');
+    const below = (cb ? cb.offsetHeight : 130) + 16, rowH = bar ? bar.offsetHeight + 24 : 0, headH = hd ? hd.offsetHeight + 28 : 0;
     avail = window.innerHeight - below - rowH - headH;                        // everything, header included
     if (avail < natural * 0.62) avail = window.innerHeight - below - rowH - 12; // otherwise let the title scroll away
   }
@@ -445,10 +456,10 @@ function* fieldJob(w) {
   for (const st of S.structures) {
     if (st.type === 'breakwater') solid(st.x1, st.x2, st.y - 6, st.y + 6);
     else if (st.type === 'island') {
-      for (let i = Math.max(0, Math.floor((st.x - st.rx) / WFDX)); i <= Math.min(WNX - 1, Math.ceil((st.x + st.rx) / WFDX)); i++)
-        for (let j = Math.max(0, Math.floor((st.y - st.ry) / WFDX)); j <= Math.min(WNY - 1, Math.ceil((st.y + st.ry) / WFDX)); j++) {
-          const u = (i * WFDX - st.x) / st.rx, v = (j * WFDX - st.y) / st.ry; if (u * u + v * v <= 1) blk[j * WNX + i] = 1;
-        }
+      const hx = islHX(st), hy = islHY(st);
+      for (let i = Math.max(0, Math.floor((st.x - hx) / WFDX)); i <= Math.min(WNX - 1, Math.ceil((st.x + hx) / WFDX)); i++)
+        for (let j = Math.max(0, Math.floor((st.y - hy) / WFDX)); j <= Math.min(WNY - 1, Math.ceil((st.y + hy) / WFDX)); j++)
+          if (inIsland(st, i * WFDX, j * WFDX)) blk[j * WNX + i] = 1;
     }
     else if (isStem(st)) {
       for (let Y = 0; Y <= st.tip; Y += WFDX) { const hw = stemHalfAt(st, Y); solid(st.x - hw, st.x + hw, Y, Y + WFDX); }
@@ -533,7 +544,7 @@ function drawCrests(w, time) {
     if (pts.length === 4) { p.moveTo(pts[2][0], pts[2][1]); p.lineTo(pts[3][0], pts[3][1]); }
   }
   ctx.lineCap = 'round';
-  paths.forEach((p, k) => { const al = (k + 1) / 12; ctx.strokeStyle = `rgba(255,255,255,${al.toFixed(3)})`; ctx.lineWidth = 0.8 + al * 3.2; ctx.stroke(p); });
+  paths.forEach((p, k) => { const al = Math.min(1, 0.12 + (k + 1) / 9); ctx.strokeStyle = `rgba(246,250,247,${al.toFixed(3)})`; ctx.lineWidth = 1 + al * 2.6; ctx.stroke(p); });
 }
 
 // sand particles in the surf zone
@@ -566,18 +577,13 @@ function moveParticles(dtReal) {
 }
 
 function drawRocks(x1, y1, x2, y2, widthM, seed) {
+  // flat gouache rock: a darker edge colour under a lighter top, no outline
   const lw = Math.max(4, widthM * sc);
   ctx.lineCap = 'round';
-  ctx.strokeStyle = '#4f4b47'; ctx.lineWidth = lw + 2;
+  ctx.strokeStyle = '#9b968c'; ctx.lineWidth = lw + 3;
   ctx.beginPath(); ctx.moveTo(px(x1), py(y1)); ctx.lineTo(px(x2), py(y2)); ctx.stroke();
-  ctx.strokeStyle = '#75706a'; ctx.lineWidth = lw;
+  ctx.strokeStyle = '#bdb8ad'; ctx.lineWidth = Math.max(2, lw - 3);
   ctx.beginPath(); ctx.moveTo(px(x1), py(y1)); ctx.lineTo(px(x2), py(y2)); ctx.stroke();
-  const r = seeded(seed), len = Math.hypot(x2 - x1, y2 - y1), n = Math.max(3, Math.floor(len / 7));
-  for (let i = 0; i < n; i++) {
-    const t = r(), ox = (r() - 0.5) * widthM * 0.6, oy = (r() - 0.5) * widthM * 0.6;
-    ctx.fillStyle = r() > 0.5 ? '#9a948c' : '#5f5a55';
-    ctx.beginPath(); ctx.arc(px(x1 + (x2 - x1) * t + ox), py(y1 + (y2 - y1) * t + oy), Math.max(1.2, lw * 0.28), 0, 7); ctx.fill();
-  }
 }
 
 let fx = []; // transient effects (nourishment sparkle)
@@ -588,13 +594,13 @@ function draw(time) {
   ctx.clearRect(0, 0, CW, CH);
   // sea
   const sg = ctx.createLinearGradient(0, py(YL), 0, py(Y0));
-  sg.addColorStop(0, '#16557d'); sg.addColorStop(0.7, '#2a7fa6'); sg.addColorStop(1, '#3f98b5');
+  sg.addColorStop(0, '#8fbcc4'); sg.addColorStop(0.6, '#a5cbd0'); sg.addColorStop(1, '#b4d6d7');
   ctx.fillStyle = sg; ctx.fillRect(0, 0, CW, CH);
   // shallow water band + offshore bar
   ctx.beginPath();
   for (let X = 0; X <= XL; X += 10) { const Y = shoreAt(X) + Math.min(420, surfW(X) * 2.2 + 30); X ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y)); }
   for (let X = XL; X >= 0; X -= 10) ctx.lineTo(px(X), py(shoreAt(X)));
-  ctx.closePath(); ctx.fillStyle = 'rgba(110, 205, 208, 0.30)'; ctx.fill();
+  ctx.closePath(); ctx.fillStyle = 'rgba(205, 230, 222, 0.55)'; ctx.fill();
   // line 2 (the offshore contour of the two-line model); in storms sand moves out to it and builds a bar
   let wMean = 0; for (let i = 0; i < N; i++) wMean += S.y2[i] - S.yls[i]; wMean /= N;
   const barA = clamp((wMean - Weq0() - 12) / 40, 0, 0.5);
@@ -604,7 +610,7 @@ function draw(time) {
   // river plumes
   for (const s of S.structures) if (s.type === 'river') {
     const sy = shoreAt(s.x), pr = (90 + s.w) * sc, rg = ctx.createRadialGradient(px(s.x), py(sy), 2, px(s.x), py(sy), pr);
-    rg.addColorStop(0, 'rgba(150, 128, 70, 0.55)'); rg.addColorStop(1, 'rgba(150, 128, 70, 0)');
+    rg.addColorStop(0, 'rgba(196, 182, 136, 0.5)'); rg.addColorStop(1, 'rgba(196, 182, 136, 0)');
     ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(px(s.x), py(sy), pr, 0, 7); ctx.fill();
   }
   drawMounds();
@@ -613,21 +619,19 @@ function draw(time) {
   ctx.beginPath();
   for (let X = 0; X <= XL; X += 10) { const Y = shoreAt(X) + surfW(X); X ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y)); }
   for (let X = XL; X >= 0; X -= 10) ctx.lineTo(px(X), py(shoreAt(X)));
-  ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,0.20)'; ctx.fill();
+  ctx.closePath(); ctx.fillStyle = 'rgba(251,250,244,0.45)'; ctx.fill();
   // sand
   ctx.beginPath(); ctx.moveTo(0, CH);
   for (let X = 0; X <= XL; X += 5) ctx.lineTo(px(X), py(shoreAt(X)));
   ctx.lineTo(CW, CH); ctx.closePath();
-  const sandG = ctx.createLinearGradient(0, py(Y0 + 40), 0, CH);
-  sandG.addColorStop(0, '#ecd6a4'); sandG.addColorStop(1, '#e2c68c');
-  ctx.fillStyle = sandG; ctx.fill();
+  ctx.fillStyle = '#efdcab'; ctx.fill();
   // wet sand strip
   ctx.beginPath();
   for (let X = 0; X <= XL; X += 5) { const Y = shoreAt(X); X ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y)); }
   for (let X = XL; X >= 0; X -= 5) ctx.lineTo(px(X), py(Math.max(DUNE_TOE, shoreAt(X) - 9)));
-  ctx.closePath(); ctx.fillStyle = 'rgba(176, 142, 88, 0.45)'; ctx.fill();
+  ctx.closePath(); ctx.fillStyle = 'rgba(214, 190, 140, 0.55)'; ctx.fill();
   // swash line
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(251,250,244,0.95)'; ctx.lineWidth = 2;
   ctx.beginPath();
   for (let X = 0; X <= XL; X += 5) { const Y = shoreAt(X) + 2 + 1.5 * Math.sin(time * 1.3 + X * 0.02); X ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y)); }
   ctx.stroke();
@@ -639,20 +643,20 @@ function draw(time) {
   // dune + road + houses
   // the dune runs from the houses up to its toe; storms cut its face back (x_d = S.dune)
   const duneFace = X => DUNE_TOE - S.dune[cellOf(X)];
-  ctx.fillStyle = '#e3c88e'; ctx.fillRect(0, py(DUNE_TOE), CW, (DUNE_TOE - 40) * sy);   // bare sand where the dune was cut away
+  ctx.fillStyle = '#e2c88e'; ctx.fillRect(0, py(DUNE_TOE), CW, (DUNE_TOE - 40) * sy);   // bare sand where the dune was cut away
   ctx.beginPath(); ctx.moveTo(0, py(40));
   for (let i = 0; i < N; i++) { ctx.lineTo(px(i * DX), py(DUNE_TOE - S.dune[i])); ctx.lineTo(px((i + 1) * DX), py(DUNE_TOE - S.dune[i])); }
-  ctx.lineTo(CW, py(40)); ctx.closePath(); ctx.fillStyle = '#9fb477'; ctx.fill();
+  ctx.lineTo(CW, py(40)); ctx.closePath(); ctx.fillStyle = '#b3c48f'; ctx.fill();
   const rg2 = seeded(7);
-  ctx.strokeStyle = 'rgba(80, 110, 60, 0.55)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(130, 155, 100, 0.45)'; ctx.lineWidth = 1.2;
   for (let i = 0; i < 260; i++) { const X = rg2() * XL, Y = 42 + rg2() * 26; if (Y > duneFace(X) - 1) continue; ctx.beginPath(); ctx.moveTo(px(X), py(Y)); ctx.lineTo(px(X + 2), py(Y + 4)); ctx.stroke(); }
   // scarp: a steep, fresh cliff where waves have bitten into the dune
-  ctx.strokeStyle = '#8a6a44'; ctx.lineWidth = Math.max(1.5, 2.4 * sc); ctx.beginPath(); let pd = false;
+  ctx.strokeStyle = '#c4a473'; ctx.lineWidth = Math.max(2, 3 * sc); ctx.beginPath(); let pd = false;
   for (let i = 0; i < N; i++) { if (S.dune[i] > 0.6) { const Y = py(DUNE_TOE - S.dune[i]); if (!pd) ctx.moveTo(px(i * DX), Y); else ctx.lineTo(px(i * DX), Y); ctx.lineTo(px((i + 1) * DX), Y); pd = true; } else pd = false; }
   ctx.stroke();
-  ctx.fillStyle = '#d8d2c3'; ctx.fillRect(0, py(40), CW, 26 * sy);
-  ctx.fillStyle = '#6f757b'; ctx.fillRect(0, py(12), CW, 12 * sy);
-  ctx.strokeStyle = 'rgba(255, 230, 140, 0.8)'; ctx.setLineDash([8, 8]); ctx.lineWidth = 1;
+  ctx.fillStyle = '#c3d2a2'; ctx.fillRect(0, py(40), CW, 40 * sy);
+  ctx.fillStyle = '#8f979a'; ctx.fillRect(0, py(12), CW, 12 * sy);
+  ctx.strokeStyle = 'rgba(247, 243, 234, 0.9)'; ctx.setLineDash([9, 9]); ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(0, py(6)); ctx.lineTo(CW, py(6)); ctx.stroke(); ctx.setLineDash([]);
   for (const h of S.houses) {
     if (!houseVisible(h)) continue;
@@ -676,17 +680,17 @@ function draw(time) {
   ctx.restore();
   for (const s of S.structures) if (s.type === 'river') drawRiverMouth(s, time);
   // erosion scarp where the sea has cut into the dune or beyond
-  ctx.strokeStyle = '#7a5c3a'; ctx.lineWidth = 2.2; ctx.beginPath(); let pen = false;
+  ctx.strokeStyle = '#c4a473'; ctx.lineWidth = 3; ctx.beginPath(); let pen = false;
   for (let X = 0; X <= XL; X += 5) { const Y = shoreAt(X); if (Y < DUNE_TOE + 3) { pen ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y)); pen = true; } else pen = false; }
   ctx.stroke();
   // initial shoreline ghost
-  ctx.strokeStyle = 'rgba(15, 40, 55, 0.55)'; ctx.setLineDash([5, 5]); ctx.lineWidth = 1.2;
+  ctx.strokeStyle = 'rgba(47, 70, 80, 0.5)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 1.4;
   { const mouths = S.structures.filter(r => r.type === 'river'), inMouth = X => mouths.some(r => Math.abs(X - r.x) < r.w / 2);   // no ghost line across river mouths
   ctx.beginPath(); let on = false;
   for (let X = 0; X <= XL; X += 5) { const Y = py(S.y0[cellOf(X)]); if (inMouth(X)) { on = false; continue; } on ? ctx.lineTo(px(X), Y) : ctx.moveTo(px(X), Y); on = true; }
   ctx.stroke(); ctx.setLineDash([]); }
   // sand grains in the surf zone: drawn under the structures, and never over a river mouth (the river carries them out)
-  ctx.fillStyle = 'rgba(250, 232, 180, 0.95)';
+  ctx.fillStyle = 'rgba(232, 206, 150, 0.95)';
   const mouths = S.structures.filter(r => r.type === 'river');
   for (const p of PARTS) {
     if (mouths.some(r => Math.abs(p.x - r.x) < r.w / 2 + 2)) continue;
@@ -696,9 +700,9 @@ function draw(time) {
   // structures
   for (const s of S.structures) {
     if (s.type === 'seawall') {
-      ctx.strokeStyle = '#4c5359'; ctx.lineWidth = Math.max(5, 7 * sc) + 2; ctx.lineCap = 'butt';
+      ctx.strokeStyle = '#9b968c'; ctx.lineWidth = Math.max(5, 7 * sc) + 3; ctx.lineCap = 'butt';
       ctx.beginPath(); ctx.moveTo(px(s.x1), py(s.y)); ctx.lineTo(px(s.x2), py(s.y)); ctx.stroke();
-      ctx.strokeStyle = '#b3b8bc'; ctx.lineWidth = Math.max(5, 7 * sc);
+      ctx.strokeStyle = '#bdb8ad'; ctx.lineWidth = Math.max(4, 7 * sc - 1);
       ctx.beginPath(); ctx.moveTo(px(s.x1), py(s.y)); ctx.lineTo(px(s.x2), py(s.y)); ctx.stroke();
     } else if (s.type === 'breakwater') drawRocks(s.x1, s.y, s.x2, s.y, 14, s.id);
     else if (s.type === 'island') drawIsland(s);
@@ -728,28 +732,30 @@ function draw(time) {
     for (let i = 0; i < 90; i++) { const x = rr() * CW, yy = rr() * CH; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x - 6, yy + 14); ctx.stroke(); }
   }
   // compass + scale
-  ctx.fillStyle = 'rgba(10,26,36,0.7)'; ctx.fillRect(8, CH - 30, 96, 22);
+  ctx.fillStyle = 'rgba(38,52,59,0.78)'; ctx.fillRect(8, CH - 30, 96, 22);
   ctx.fillStyle = '#f2f7f8'; ctx.font = '600 12px ' + getComputedStyle(document.body).fontFamily;
   ctx.fillText(`← ${leftDir()}   ${rightDir()} →`, 14, CH - 15);
   const bar = 200 * sc, bx = CW - bar - 16;
-  ctx.fillStyle = 'rgba(10,26,36,0.7)'; ctx.fillRect(bx - 8, CH - 30, bar + 16, 22);
+  ctx.fillStyle = 'rgba(38,52,59,0.78)'; ctx.fillRect(bx - 8, CH - 30, bar + 16, 22);
   ctx.fillStyle = '#f2f7f8'; ctx.fillRect(bx, CH - 14, bar, 3);
   ctx.fillText('200 m', bx + bar / 2 - 16, CH - 17);
 }
+const ROCK_TONES = ['#b39a77', '#c4ab88', '#d4bf9c', '#e2d0b0'];   // tan ledge: darkest at the waterline, lightest on top
 function drawHeadland(s) {
-  // a natural rocky point: a broad mass of ledge with a wooded top where it meets the land
-  const hw = s.edge ? 30 : 48, r = seeded((s.id || 1) * 7 + 3), x0 = s.x, top = s.tip;
-  ctx.beginPath(); ctx.moveTo(px(x0 - hw - 6), py(0));
-  const n = 9;
-  for (let k = 0; k <= n; k++) { const f = k / n, Y = f * top, wob = (r() - 0.5) * 10, w2 = (hw + wob) * (1 - 0.6 * f * f); ctx.lineTo(px(x0 - w2), py(Y)); }
-  for (let k = n; k >= 0; k--) { const f = k / n, Y = f * top, wob = (r() - 0.5) * 10, w2 = (hw + wob) * (1 - 0.6 * f * f); ctx.lineTo(px(x0 + w2), py(Y)); }
-  ctx.closePath(); ctx.fillStyle = '#6f675e'; ctx.fill(); ctx.strokeStyle = '#3f3a35'; ctx.lineWidth = 1.2; ctx.stroke();
-  for (let k = 0; k < 18; k++) { ctx.fillStyle = k % 2 ? '#8c847a' : '#58514a'; ctx.beginPath(); ctx.arc(px(x0 + (r() - 0.5) * hw * 1.2), py(r() * top), Math.max(1.2, 3.2 * sc), 0, 7); ctx.fill(); }
-  const land = Math.min(top - 25, shoreAt(x0) - 12);
-  if (land > 20) { ctx.fillStyle = '#5f7f45'; ctx.beginPath(); ctx.ellipse(px(x0), py(land / 2), hw * 0.75 * sc, land / 2 * sy, 0, 0, 7); ctx.fill();
-    for (let k = 0; k < 6; k++) ell(px(x0 + (r() - 0.5) * hw), py(r() * land * 0.9 + 6), Math.max(2, 5 * sc), Math.max(2, 5 * sc), 0, '#3f6b33'); }
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.4; ctx.beginPath();   // foam around the tip
-  ctx.arc(px(x0), py(top - 4), Math.max(4, hw * 0.5 * sc), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  // a natural rocky point drawn as layered ledge: four nested bands, each smaller and lighter toward the land
+  const hw = s.edge ? 30 : 48, r = seeded((s.id || 1) * 7 + 3), x0 = s.x, top = s.tip, n = 9;
+  const wl = [], wr = [];
+  for (let k = 0; k <= n; k++) wl.push((r() - 0.5) * 10);
+  for (let k = 0; k <= n; k++) wr.push((r() - 0.5) * 10);
+  const band = (f, g) => {
+    ctx.beginPath(); ctx.moveTo(px(x0 - (hw + wl[0]) * f - 6 * f), py(0));
+    for (let k = 0; k <= n; k++) { const t = k / n, Y = t * top * g, w2 = (hw + wl[k]) * f * (1 - 0.6 * t * t); ctx.lineTo(px(x0 - w2), py(Y)); }
+    for (let k = n; k >= 0; k--) { const t = k / n, Y = t * top * g, w2 = (hw + wr[k]) * f * (1 - 0.6 * t * t); ctx.lineTo(px(x0 + w2), py(Y)); }
+    ctx.closePath(); ctx.fill();
+  };
+  ctx.strokeStyle = 'rgba(246,248,243,0.85)'; ctx.lineWidth = Math.max(2, 3 * sc); ctx.lineCap = 'round'; ctx.beginPath();   // foam around the tip
+  ctx.arc(px(x0), py(top - 4), Math.max(5, hw * 0.55 * sc), Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+  [[1, 1], [0.8, 0.86], [0.6, 0.7], [0.4, 0.52]].forEach(([f, g], k) => { ctx.fillStyle = ROCK_TONES[k]; band(f, g); });
 }
 function drawMounds() {
   for (const m of S.mounds) {
@@ -760,13 +766,25 @@ function drawMounds() {
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px(m.x), py(m.y), 2.2 * MSX * sc, 0, 7); ctx.fill(); ctx.restore();
   }
 }
+function ledgeBlob(cx, cy, rx, ry, seed) {
+  const r = seeded(seed), n = 14, rad = []; for (let k = 0; k < n; k++) rad.push(1 + (r() - 0.5) * 0.16);
+  ctx.beginPath();
+  for (let k = 0; k <= n; k++) {
+    const a0 = (k % n) / n * Math.PI * 2, a1 = ((k + 1) % n) / n * Math.PI * 2, m0 = rad[k % n], m1 = rad[(k + 1) % n];
+    const x0 = cx + Math.cos(a0) * rx * m0, y0 = cy + Math.sin(a0) * ry * m0, xm = (x0 + cx + Math.cos(a1) * rx * m1) / 2, ym = (y0 + cy + Math.sin(a1) * ry * m1) / 2;
+    k ? ctx.quadraticCurveTo(x0, y0, xm, ym) : ctx.moveTo(xm, ym);
+  }
+  ctx.closePath(); ctx.fill();
+}
 function drawIsland(s) {
-  const cx = px(s.x), cy = py(s.y), rx = s.rx * sc, ry = s.ry * sy, r = seeded(s.id * 31 + 7);
-  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(cx, cy, rx + 4, ry + 4, 0, 0, 7); ctx.stroke(); // surf around it
-  ell(cx, cy, rx, ry, 0, '#e6cf98');                                                    // sandy shore
-  ell(cx, cy - ry * 0.05, rx * 0.78, ry * 0.72, 0, '#7f786f');                          // rocky core
-  ell(cx, cy - ry * 0.12, rx * 0.62, ry * 0.55, 0, '#5f8a45');                          // trees and grass
-  for (let k = 0; k < 7; k++) ell(cx + (r() - 0.5) * rx * 1.0, cy + (r() - 0.5) * ry * 0.8, Math.max(2, rx * 0.12), Math.max(2, ry * 0.18), 0, k % 2 ? '#3f6b33' : '#4c7c3b');
+  // a rocky ledge: stepped tan bands, lightest on top, set in a soft ring of foam; drawn in metres, turned by rot
+  const sd = (s.id || 1) * 31;
+  ctx.save(); ctx.translate(px(s.x), py(s.y)); ctx.scale(sc, -sy); ctx.rotate(s.rot || 0);
+  ctx.fillStyle = 'rgba(246,248,243,0.85)'; ledgeBlob(0, 0, s.rx + 12, s.ry + 10, sd + 1);
+  [[0, 0, 1, 1], [-0.05, 0.08, 0.74, 0.7], [-0.1, 0.16, 0.48, 0.44], [-0.13, 0.2, 0.22, 0.2]].forEach(([dx, dy, fx, fy], k) => {
+    ctx.fillStyle = ROCK_TONES[k]; ledgeBlob(dx * s.rx, dy * s.ry, s.rx * fx, s.ry * fy, sd + 2 + k);
+  });
+  ctx.restore();
 }
 function drawOverwash() {
   // fans of sand and water where waves have poured over a flattened dune onto the road and lots
@@ -788,7 +806,7 @@ function drawStormWater(w, time) {
   }
   const band = (pts, fill) => { ctx.beginPath(); pts.forEach(([X, Y], k) => k ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y))); for (let k = pts.length - 1; k >= 0; k--) ctx.lineTo(px(pts[k][0]), py(shoreAt(pts[k][0]) + 1)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); };
   band(rows2, 'rgba(235, 245, 250, 0.45)');   // swash / run-up
-  band(rows, 'rgba(63, 152, 181, 0.85)');     // still water level
+  band(rows, 'rgba(150, 196, 202, 0.9)');     // still water level
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.4; ctx.beginPath();
   rows2.forEach(([X, Y], k) => k ? ctx.lineTo(px(X), py(Y)) : ctx.moveTo(px(X), py(Y))); ctx.stroke();
 }
@@ -826,7 +844,7 @@ function vegReach() {
   }
   return v;
 }
-// grass slowly spreads: along the beach (until it meets a structure, river or the map edge), up onto the dune,
+// grass slowly spreads: along the beach (until it meets a structure, river, or the map edge), up onto the dune,
 // and seaward over the dry upper beach; it dies back where the sea gets close
 function growGrass(dt) {
   for (const s of S.structures) if (s.type !== 'grass') continue; else {
@@ -855,7 +873,7 @@ function grassMask() {
 function drawGrass(time) {
   for (const s of S.structures) if (s.type === 'grass') {
     const dens = grassDensity(s), y1 = s.y1, y2 = s.y2;
-    ctx.fillStyle = `rgba(110, 160, 70, ${(0.15 + 0.3 * dens).toFixed(3)})`;
+    ctx.fillStyle = `rgba(150, 175, 110, ${(0.18 + 0.32 * dens).toFixed(3)})`;
     ctx.fillRect(px(s.x1), py(y2), px(s.x2) - px(s.x1), (y2 - y1) * sy);
     // tufts sit on a fixed lattice, so as the grass spreads and thickens new tufts appear without the old ones moving
     ctx.lineWidth = Math.max(1, 1.1 * sc); ctx.lineCap = 'round';
@@ -864,7 +882,7 @@ function drawGrass(time) {
       const r = seeded(a * 7919 + b * 104729 + 13); if (r() > dens) continue;
       const X = (a + r()) * gx, Y = (b + r()) * gy; if (X < s.x1 || X > s.x2 || Y < y1 || Y > y2) continue;
       const sway = Math.sin(time * 1.5 + X * 0.05) * 1.2, h = (2.5 + r() * 3) * (0.6 + 0.4 * dens);
-      ctx.strokeStyle = r() < 0.5 ? '#4f7a35' : '#7ea85a';
+      ctx.strokeStyle = r() < 0.5 ? '#7f9a5c' : '#9db57a';
       ctx.beginPath(); ctx.moveTo(px(X), py(Y)); ctx.lineTo(px(X - 1.5 + sway), py(Y + h)); ctx.moveTo(px(X), py(Y)); ctx.lineTo(px(X + sway * 0.5), py(Y + h * 1.2)); ctx.moveTo(px(X), py(Y)); ctx.lineTo(px(X + 1.5 + sway), py(Y + h)); ctx.stroke();
     }
   }
@@ -878,13 +896,13 @@ function drawRiver(s, time) {
   const sy = shoreAt(s.x), hw = s.w / 2, bank = riverBank(s);
   // salt marsh banks where the houses and dune would be (a jettied harbour mouth is built up right to the water)
   if (s.marsh !== false) {
-  ctx.fillStyle = '#8eab6b'; ctx.fillRect(px(s.x - bank), py(DUNE_TOE), px(2 * bank), (DUNE_TOE - 12) * sy); // from the road up to the dune line
-  const rr = seeded(Math.round(s.x) + 3); ctx.strokeStyle = 'rgba(60, 90, 45, 0.6)'; ctx.lineWidth = 1;
+  ctx.fillStyle = '#a9bd8c'; ctx.fillRect(px(s.x - bank), py(DUNE_TOE), px(2 * bank), (DUNE_TOE - 12) * sy); // from the road up to the dune line
+  const rr = seeded(Math.round(s.x) + 3); ctx.strokeStyle = 'rgba(120, 145, 95, 0.5)'; ctx.lineWidth = 1.2;
   for (let i = 0; i < 40 + s.w / 2; i++) { const X = s.x - bank + rr() * 2 * bank, Y = 14 + rr() * (DUNE_TOE - 14); ctx.beginPath(); ctx.moveTo(px(X), py(Y)); ctx.lineTo(px(X - 1), py(Y + 5)); ctx.moveTo(px(X), py(Y)); ctx.lineTo(px(X + 2), py(Y + 5)); ctx.stroke(); }
   }
   // the channel: a straight rectangle from the back of the map to the shoreline
   const cx1 = px(s.x - hw), cx2 = px(s.x + hw), top = py(sy + 2);
-  ctx.fillStyle = '#3f8fb2'; ctx.fillRect(cx1, top, cx2 - cx1, CH - top);
+  ctx.fillStyle = '#9ec8cd'; ctx.fillRect(cx1, top, cx2 - cx1, CH - top);
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.setLineDash([6, 10]); ctx.lineDashOffset = -time * 12;
   ctx.beginPath(); ctx.moveTo(px(s.x), CH); ctx.lineTo(px(s.x), top); ctx.stroke();   // flow line
   ctx.setLineDash([]); ctx.lineDashOffset = 0;
@@ -892,7 +910,7 @@ function drawRiver(s, time) {
     // no bridge at the mouth: the road stops at the water on each side, with a barrier
     for (const [ex, dir] of [[s.x - hw, -1], [s.x + hw, 1]]) {
       const bx = px(ex + dir * 3), bw = Math.max(3, 2.2 * sc);
-      ctx.fillStyle = '#6f757b'; ctx.fillRect(Math.min(px(ex), bx), py(12), Math.abs(bx - px(ex)) + 1, 12 * sy);
+      ctx.fillStyle = '#8f979a'; ctx.fillRect(Math.min(px(ex), bx), py(12), Math.abs(bx - px(ex)) + 1, 12 * sy);
       for (let j = 0; j < 4; j++) { ctx.fillStyle = j % 2 ? '#ffffff' : '#d9412b'; ctx.fillRect(bx - bw / 2, py(11 - j * 2.6), bw, 2.6 * sy); }
     }
     return;
@@ -900,9 +918,9 @@ function drawRiver(s, time) {
   // bridge carrying the road over the river
   // the road continues straight across: pavement over the whole marsh, railings over the water
   const rx1 = px(s.x - bank), rx2 = px(s.x + bank), bx1 = px(s.x - hw - 8), bx2 = px(s.x + hw + 8);
-  ctx.fillStyle = '#6f757b'; ctx.fillRect(rx1, py(12), rx2 - rx1, 12 * sy);
-  ctx.fillStyle = '#c9c4b8'; ctx.fillRect(bx1, py(12.8), bx2 - bx1, Math.max(1.5, 1.2 * sc)); ctx.fillRect(bx1, py(0.4) - Math.max(1.5, 1.2 * sc), bx2 - bx1, Math.max(1.5, 1.2 * sc));
-  ctx.strokeStyle = 'rgba(255, 230, 140, 0.8)'; ctx.setLineDash([8, 8]); ctx.lineWidth = 1;
+  ctx.fillStyle = '#8f979a'; ctx.fillRect(rx1, py(12), rx2 - rx1, 12 * sy);
+  ctx.fillStyle = '#dcd6c9'; ctx.fillRect(bx1, py(12.8), bx2 - bx1, Math.max(1.5, 1.2 * sc)); ctx.fillRect(bx1, py(0.4) - Math.max(1.5, 1.2 * sc), bx2 - bx1, Math.max(1.5, 1.2 * sc));
+  ctx.strokeStyle = 'rgba(247, 243, 234, 0.9)'; ctx.setLineDash([9, 9]); ctx.lineWidth = 1.6;
   ctx.lineDashOffset = rx1; // keep the centre-line dashes in step with the rest of the road
   ctx.beginPath(); ctx.moveTo(rx1, py(6)); ctx.lineTo(rx2, py(6)); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
 }
@@ -912,9 +930,9 @@ function drawRiverMouth(s, time) {
   let lo = 1e9, hi = -1e9;
   for (let X = x1; X <= x2 + 0.1; X += 5) { const Y = shoreAt(X); lo = Math.min(lo, Y); hi = Math.max(hi, Y); }
   const top = hi + 6, a = px(x1), b = px(x2);
-  ctx.fillStyle = '#3f8fb2'; ctx.fillRect(a, py(top), b - a, py(Math.max(DUNE_TOE, lo - 12)) - py(top));
+  ctx.fillStyle = '#9ec8cd'; ctx.fillRect(a, py(top), b - a, py(Math.max(DUNE_TOE, lo - 12)) - py(top));
   const plume = 18 + s.w * 0.35, g = ctx.createLinearGradient(0, py(top), 0, py(top + plume));
-  g.addColorStop(0, 'rgba(63,143,178,1)'); g.addColorStop(0.35, 'rgba(92,140,140,0.55)'); g.addColorStop(1, 'rgba(92,140,140,0)');
+  g.addColorStop(0, 'rgba(158,200,205,1)'); g.addColorStop(0.35, 'rgba(170,175,140,0.5)'); g.addColorStop(1, 'rgba(170,175,140,0)');
   ctx.fillStyle = g; ctx.fillRect(a, py(top + plume), b - a, py(top) - py(top + plume));
   ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.setLineDash([6, 10]); ctx.lineDashOffset = -time * 12;
   ctx.beginPath(); ctx.moveTo(px(s.x), py(Math.max(DUNE_TOE, lo - 12))); ctx.lineTo(px(s.x), py(top + plume * 0.5)); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
@@ -925,7 +943,7 @@ function drawDraft() {
   else if (d.type === 'headland') drawHeadland(d);
   else if (isStem(d)) { drawRocks(d.x, STEM_ROOT, d.x, d.tip, d.type === 'jetty' ? 18 : 10, 1); const hsp = headSpan(d); if (hsp) drawRocks(hsp[0], d.tip, hsp[1], d.tip, 11, 2); }
   else if (d.type === 'breakwater') drawRocks(d.x1, d.y, d.x2, d.y, 14, 3);
-  else if (d.type === 'grass') { ctx.fillStyle = 'rgba(79,138,58,0.45)'; ctx.fillRect(px(d.x1), py(d.y2), px(d.x2) - px(d.x1), (d.y2 - d.y1) * sy); ctx.strokeStyle = '#2f5a22'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.strokeRect(px(d.x1), py(d.y2), px(d.x2) - px(d.x1), (d.y2 - d.y1) * sy); ctx.setLineDash([]); }
+  else if (d.type === 'grass') { ctx.fillStyle = 'rgba(150,175,110,0.5)'; ctx.fillRect(px(d.x1), py(d.y2), px(d.x2) - px(d.x1), (d.y2 - d.y1) * sy); ctx.strokeStyle = '#7f9a5c'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.2; ctx.strokeRect(px(d.x1), py(d.y2), px(d.x2) - px(d.x1), (d.y2 - d.y1) * sy); ctx.setLineDash([]); }
   else if (d.type === 'nest') {
     const xc = d.dragged ? (d.x1 + d.x2) / 2 : d.xs, back = nestBack(xc), x1 = d.dragged ? d.x1 : d.xs - 46, x2 = d.dragged ? d.x2 : d.xs + 46;
     ctx.fillStyle = 'rgba(179,139,93,0.18)'; ctx.fillRect(px(x1), py(back + 2 + d.d), px(x2) - px(x1), d.d * sy);
@@ -933,7 +951,7 @@ function drawDraft() {
     ctx.fillStyle = '#4a3a2a'; ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(`${Math.round(x2 - x1)} m · up to ${d.dragged && x2 - x1 >= 30 ? clamp(Math.floor(((x2 - x1) / 2 - 14) / 16), 1, 12) : 4} pairs`, px(xc), py(back + 2 + d.d) - 4); ctx.textAlign = 'start';
   }
-  else if (d.type === 'seawall') { ctx.strokeStyle = '#b3b8bc'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(px(d.x1), py(d.y)); ctx.lineTo(px(d.x2), py(d.y)); ctx.stroke(); }
+  else if (d.type === 'seawall') { ctx.lineCap = 'butt'; for (const [c, lw] of [['#9b968c', Math.max(5, 7 * sc) + 3], ['#bdb8ad', Math.max(4, 7 * sc - 1)]]) { ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(px(d.x1), py(d.y)); ctx.lineTo(px(d.x2), py(d.y)); ctx.stroke(); } }
   ctx.globalAlpha = 1;
 }
 // ---------- shorebird nesting ----------
@@ -943,7 +961,7 @@ const CHICKS_PER_PAIR = 1.44; // Maine statewide productivity, 2025 (Maine Audub
 // a nesting area's half-length along the beach (m): a user-sized area keeps the size it was roped off at; otherwise it
 // grows with the number of pairs. Each pair needs about 32 m of beach, so a bigger area can hold more pairs.
 const nestHW = n => n.hw ?? 14 + 16 * n.pairs, nestCap = n => n.hw ? clamp(Math.floor((n.hw - 14) / 16), 1, 12) : 4;
-const NEST_ROPE = '#b38b5d';
+const NEST_ROPE = '#c9a273';
 const HOLD_STEADY = 1.25;     // chicks per pair a piping plover population needs just to hold steady (Atlantic Coast estimates ~1.2–1.3; the recovery goal is 1.5)
 const inSeason = () => { const m = Math.floor(monthPos()); return m >= 4 && m <= 7; };
 // the back of the open sand. Plovers happily nest in sparse, young grass and along its edge, so only dense, established
@@ -998,66 +1016,54 @@ function plovReturn() {
     }
   }
 }
+const PL_BODY = new Path2D('M-17 1 L-24 -2 L-15 -4 C-11 -9 -1 -11 5 -9 C6 -15 11 -18 16 -17 C21 -16 24 -12 23 -8 C22 -5 19 -3 16 -2 C16 4 11 10 1 10 C-7 10 -13 7 -17 1 Z');
+const PL_BACK = new Path2D('M-30 -30 L40 -30 L40 -11 C30 -11 22 -12 15 -12 C10 -6 3 -4 -4 -3 C-12 -2 -19 0 -30 1 Z');
+const PL_BAND = new Path2D('M9 -3 C13 0 18 0 22 -4 L24 1 C19 5 12 5 7 1 Z'), PL_BAR = new Path2D('M13 -18 L21 -18 L22 -14 C19 -15 15 -15 12 -14 Z');
+const PL_BILL = new Path2D('M22.6 -10.2 L28 -8.6 L22.4 -7 Z'), PL_TIP = new Path2D('M26 -9.2 L28 -8.6 L26 -7.9 Z');
 function drawPlover(cx, cy, k, time, look) {
-  // piping plover: a round, sand-coloured bird the size of a sparrow, white below, with a black breast band and forehead
-  // bar, a big dark eye, a short orange bill with a black tip and bright orange legs (breeding plumage, May–Aug)
-  const o = 'rgba(60,45,25,0.85)', t = time || 0, bob = Math.max(0, Math.sin(t * 2.2 + cx * 0.13)) ** 8 * 0.9; // an occasional head-dip, like a feeding plover
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(k * (look < 0 ? -1 : 1), k); ctx.lineWidth = 0.45; ctx.strokeStyle = o; ctx.lineCap = 'round';
-  ctx.fillStyle = 'rgba(60,40,10,0.22)'; ctx.beginPath(); ctx.ellipse(0.8, 4.5, 4.8, 1.1, 0, 0, 7); ctx.fill();          // shadow
-  ctx.strokeStyle = '#f08a24'; ctx.lineWidth = 0.75;                                                                   // orange legs and toes
-  ctx.beginPath(); ctx.moveTo(0, 2.6); ctx.lineTo(-0.4, 4.4); ctx.lineTo(0.5, 4.5); ctx.moveTo(1.6, 2.6); ctx.lineTo(1.9, 4.4); ctx.lineTo(2.8, 4.5); ctx.stroke();
-  ctx.strokeStyle = o; ctx.lineWidth = 0.45;
-  ctx.fillStyle = '#9c7c4c'; ctx.beginPath(); ctx.moveTo(-3.6, -0.9); ctx.lineTo(-6.2, -0.2); ctx.lineTo(-3.8, 0.9); ctx.closePath(); ctx.fill(); ctx.stroke(); // tail
-  ctx.fillStyle = '#f7f3ea'; ctx.beginPath(); ctx.ellipse(0.5, 0.3, 4.4, 3.2, 0, 0, 7); ctx.fill(); ctx.stroke();       // round white body
-  ctx.fillStyle = '#b8955f'; ctx.beginPath(); ctx.ellipse(-0.6, -0.9, 3.9, 2.2, -0.12, 0, 7); ctx.fill(); ctx.stroke();  // sandy-brown back and wing
-  ctx.fillStyle = 'rgba(255,240,210,0.35)'; ctx.beginPath(); ctx.ellipse(-0.4, -1.8, 2.6, 0.7, -0.12, 0, 7); ctx.fill(); // sunlit top of the wing
-  ctx.strokeStyle = 'rgba(95,70,40,0.85)'; ctx.lineWidth = 0.5; ctx.beginPath(); ctx.moveTo(-3.2, -0.2); ctx.quadraticCurveTo(-0.8, 0.9, 1.6, -0.3); ctx.moveTo(-2.6, 0.5); ctx.quadraticCurveTo(-1, 1.1, 0.4, 0.6); ctx.stroke(); // wing feathers
-  ctx.translate(0, bob);
-  ctx.fillStyle = '#f7f3ea'; ctx.strokeStyle = o; ctx.beginPath(); ctx.arc(3.7, -2.8, 2.5, 0, 7); ctx.fill(); ctx.stroke(); // big round head, white face
-  ctx.fillStyle = '#c9a874'; ctx.beginPath(); ctx.arc(3.5, -2.9, 2.45, Math.PI * 1.02, Math.PI * 1.95); ctx.quadraticCurveTo(3.6, -3.6, 1.1, -3.1); ctx.fill(); // sandy crown and nape
-  ctx.fillStyle = '#1b1712'; ctx.beginPath(); ctx.ellipse(4.3, -4.75, 1.3, 0.42, 0.15, 0, 7); ctx.fill();               // black forehead bar
-  ctx.beginPath(); ctx.moveTo(1.6, -1.2); ctx.quadraticCurveTo(3.6, 0.2, 5.4, -1.3); ctx.quadraticCurveTo(3.6, -0.6, 1.9, -1.9); ctx.closePath(); ctx.fill(); // black breast band
-  ctx.beginPath(); ctx.arc(4.65, -3.1, 0.78, 0, 7); ctx.fill();                                                          // big dark eye
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(4.9, -3.38, 0.28, 0, 7); ctx.fill();                                 // twinkle
-  ctx.fillStyle = 'rgba(240,150,140,0.35)'; ctx.beginPath(); ctx.ellipse(4.6, -1.95, 0.7, 0.4, 0, 0, 7); ctx.fill();    // a hint of a cheek
-  ctx.fillStyle = '#f39a2e'; ctx.beginPath(); ctx.moveTo(5.9, -3.3); ctx.quadraticCurveTo(7.1, -2.9, 7.4, -2.6); ctx.lineTo(5.9, -2.2); ctx.closePath(); ctx.fill(); // short orange bill
-  ctx.fillStyle = '#1b1712'; ctx.beginPath(); ctx.moveTo(6.9, -2.85); ctx.lineTo(7.4, -2.6); ctx.lineTo(6.9, -2.4); ctx.fill(); // black tip
+  // piping plover as one simple silhouette: white body, sandy back and crown, black breast band and forehead bar,
+  // orange bill and legs. It trots now and then, then stands still, like a feeding plover.
+  const t = time || 0, run = Math.sin(t * 0.8 + cx * 0.37) > 0.35, step = run ? Math.sin(t * 14 + cx) : 0, q = k * 0.21;
+  ctx.save(); ctx.translate(cx, cy - 1.5 * k); ctx.scale(q * (look < 0 ? -1 : 1), q); ctx.lineCap = 'round';
+  ctx.strokeStyle = '#e08a3c'; ctx.lineWidth = 2.4; ctx.beginPath();
+  ctx.moveTo(-1, 9); ctx.lineTo(-2 - 4 * step, 17); ctx.moveTo(5, 9); ctx.lineTo(6 + 4 * step, 16.5); ctx.stroke();
+  ctx.fillStyle = '#fbf8f0'; ctx.fill(PL_BODY);
+  ctx.save(); ctx.clip(PL_BODY); ctx.fillStyle = '#d6bd93'; ctx.fill(PL_BACK); ctx.fillStyle = '#2f3436'; ctx.fill(PL_BAND); ctx.fill(PL_BAR); ctx.restore();
+  ctx.fillStyle = '#2f3436'; ctx.beginPath(); ctx.arc(17.2, -10.6, 1.8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(17.8, -11.2, 0.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e08a3c'; ctx.fill(PL_BILL); ctx.fillStyle = '#2f3436'; ctx.fill(PL_TIP);
   ctx.restore();
 }
+const CH_BODY = new Path2D('M-9 2 C-10 -4 -4 -7 2 -6 C3 -10 7 -11 10 -10 C13 -9 14 -6 12 -3 C12 3 7 6 0 6 C-5 6 -8 5 -9 2 Z');
 function drawChick(cx, cy, k, time, seed) {
-  // plover chicks run about within hours of hatching: "cotton balls on toothpicks", speckled sandy fluff on long legs
-  const t = time || 0, step = Math.sin(t * 9 + seed * 2.1) * 0.5;
-  ctx.save(); ctx.translate(cx, cy); ctx.scale(k, k); ctx.lineCap = 'round';
-  ctx.fillStyle = 'rgba(60,40,10,0.2)'; ctx.beginPath(); ctx.ellipse(0.3, 3.2, 2.4, 0.6, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#d98a3a'; ctx.lineWidth = 0.55; ctx.beginPath(); ctx.moveTo(-0.3, 1.2); ctx.lineTo(-0.5 + step, 3.1); ctx.moveTo(0.8, 1.2); ctx.lineTo(1 - step, 3.1); ctx.stroke();
-  ctx.fillStyle = '#e9dcbc'; ctx.strokeStyle = 'rgba(90,70,40,0.6)'; ctx.lineWidth = 0.35;
-  ctx.beginPath(); ctx.arc(0.2, 0, 1.9, 0, 7); ctx.fill(); ctx.stroke();                       // fluffy body
-  ctx.beginPath(); ctx.arc(1.6, -1.6, 1.25, 0, 7); ctx.fill(); ctx.stroke();                  // head
-  ctx.fillStyle = 'rgba(120,95,60,0.55)'; for (const [a, b] of [[-0.8, -0.6], [0.4, -1], [-0.2, 0.4], [1.2, -2.2]]) { ctx.beginPath(); ctx.arc(a, b, 0.25, 0, 7); ctx.fill(); } // speckles
-  ctx.fillStyle = '#fbf8f0'; ctx.beginPath(); ctx.ellipse(0.6, 0.8, 1.2, 0.7, 0, 0, 7); ctx.fill();    // pale belly
-  ctx.fillStyle = '#1b1712'; ctx.beginPath(); ctx.arc(2.05, -1.75, 0.38, 0, 7); ctx.fill();          // eye
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(2.15, -1.88, 0.13, 0, 7); ctx.fill();
-  ctx.fillStyle = '#3a2f22'; ctx.beginPath(); ctx.moveTo(2.75, -1.75); ctx.lineTo(3.35, -1.55); ctx.lineTo(2.75, -1.35); ctx.fill(); // tiny dark bill
+  // plover chicks, "cotton balls on toothpicks": one round sandy shape on quick orange legs
+  const t = time || 0, step = Math.sin(t * 9 + seed * 2.1), q = k * 0.2;
+  ctx.save(); ctx.translate(cx, cy); ctx.scale(q, q); ctx.lineCap = 'round';
+  ctx.strokeStyle = '#e08a3c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-1, 5); ctx.lineTo(-2 + 2.5 * step, 11); ctx.moveTo(3, 5); ctx.lineTo(4 - 2.5 * step, 11); ctx.stroke();
+  ctx.fillStyle = '#ead9b6'; ctx.fill(CH_BODY);
+  ctx.save(); ctx.clip(CH_BODY); ctx.fillStyle = '#fbf8f0'; ctx.beginPath(); ctx.ellipse(1, 5, 9, 4, 0, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = '#2f3436'; ctx.beginPath(); ctx.arc(8.5, -7, 1.3, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(12.5, -7); ctx.lineTo(15, -6.2); ctx.lineTo(12.3, -5.4); ctx.fill();
   ctx.restore();
 }
 function drawScrape(cx, cy, r, eggs, wet) {
   // a plover "nest" is a shallow scrape in the sand, lined with bits of shell and pebbles
-  ctx.fillStyle = wet ? 'rgba(106,169,201,0.55)' : '#cdb07c';
+  ctx.fillStyle = wet ? 'rgba(150,196,202,0.7)' : '#e2c995';
   ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.25, r * 0.85, 0, 0, 7); ctx.fill();
-  ctx.fillStyle = wet ? 'rgba(80,120,150,0.5)' : '#b9955e';
+  ctx.fillStyle = wet ? 'rgba(120,170,180,0.6)' : '#d6bb86';
   ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.1, r * 0.85, r * 0.55, 0, 0, 7); ctx.fill();
   const rr = seeded(Math.round(cx * 7 + cy));
   for (let i = 0; i < 14; i++) { // shell and pebble lining around the rim
     const a = (i / 14) * Math.PI * 2 + rr() * 0.3, d = r * (1.05 + rr() * 0.2);
-    ctx.fillStyle = ['#f3ece0', '#8d7a66', '#e2d5bd', '#6f6254'][i % 4];
+    ctx.fillStyle = ['#f6f0e4', '#bcae99', '#ebe0c9', '#a99c88'][i % 4];
     ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.7, Math.max(0.9, r * 0.16), Math.max(0.7, r * 0.11), a, 0, 7); ctx.fill();
   }
   for (let i = 0; i < eggs; i++) { // speckled, sand-coloured eggs, pointy ends to the middle
     const a = (i / Math.max(eggs, 1)) * Math.PI * 2 + 0.6, d = eggs > 1 ? r * 0.36 : 0;
     const ex = cx + Math.cos(a) * d * (wet ? 2.2 : 1), ey = cy + Math.sin(a) * d * 0.6 * (wet ? 2.2 : 1);
-    ctx.fillStyle = '#efe4c8'; ctx.strokeStyle = 'rgba(90,70,40,0.6)'; ctx.lineWidth = 0.6;
-    ctx.beginPath(); ctx.ellipse(ex, ey, Math.max(1.6, r * 0.3), Math.max(1.2, r * 0.22), a, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#4a3a2a';
+    ctx.fillStyle = '#f4ead3';
+    ctx.beginPath(); ctx.ellipse(ex, ey, Math.max(1.6, r * 0.3), Math.max(1.2, r * 0.22), a, 0, 7); ctx.fill();
+    ctx.fillStyle = '#7d6a55';
     for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(ex + (rr() - 0.5) * r * 0.35, ey + (rr() - 0.5) * r * 0.25, Math.max(0.35, r * 0.045), 0, 7); ctx.fill(); }
   }
 }
@@ -1069,7 +1075,7 @@ function drawNests(time) {
     const half = nestHW(n);
     const x1 = px(n.x - half), x2 = px(n.x + half), top = py(Math.max(y1 + 2, y2)), bot = py(y1), cy = (top + bot) / 2;
     // symbolic fencing: rope strung between stakes
-    const rope = st === 'lost' ? 'rgba(90,90,90,0.8)' : st === 'risk' ? '#d95926' : NEST_ROPE;
+    const rope = st === 'lost' ? 'rgba(110,110,105,0.8)' : st === 'risk' ? '#c8613f' : NEST_ROPE;
     ctx.strokeStyle = rope; ctx.lineWidth = 1.1; ctx.setLineDash([4, 2]);
     ctx.strokeRect(x1, top, x2 - x1, bot - top); ctx.setLineDash([]);
     ctx.fillStyle = rope;
@@ -1101,23 +1107,17 @@ function drawNests(time) {
   }
 }
 const riverBank = r => r.w / 2 + (r.marsh === false ? 6 : 36); // half-width of the river plus any salt-marsh banks
-const HOUSE_WALLS = ['#f28b82', '#f6d365', '#8ec5e8', '#9fd49a', '#fdfaf2', '#c9b6ea', '#f7b77a', '#7fd3c7'];
-const HOUSE_ROOFS = ['#b23a31', '#3b4f63', '#2f6b4a', '#5a3e2b', '#2f78d6', '#6b3fa0'];
+const HOUSE_ROOFS = ['#c46a54', '#4f7f9c', '#d4a245', '#6f8f63'];
 function drawHouse(w, h, seedX, atRisk) {
-  // a simple, friendly house icon: coloured walls, a pitched roof, a door and a window
-  const r = seeded(Math.round(seedX) + 17), wall = HOUSE_WALLS[Math.floor(r() * HOUSE_WALLS.length)], roof = HOUSE_ROOFS[Math.floor(r() * HOUSE_ROOFS.length)];
-  const bw = w * 0.82, bh = h * 0.72, top = -h * 0.2, o = '#2a2f33';
-  ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(-bw / 2 + 2, top + 2, bw, bh);                          // shadow
-  ctx.fillStyle = wall; ctx.strokeStyle = o; ctx.lineWidth = 1; ctx.fillRect(-bw / 2, top, bw, bh); ctx.strokeRect(-bw / 2, top, bw, bh); // walls
-  ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(-w / 2, top + 0.5); ctx.lineTo(0, top - h * 0.62); ctx.lineTo(w / 2, top + 0.5); ctx.closePath(); ctx.fill(); ctx.stroke(); // roof
-  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.moveTo(-w / 2 + 2, top); ctx.lineTo(0, top - h * 0.56); ctx.lineTo(0, top); ctx.closePath(); ctx.fill(); // sunlit half
-  const dw = bw * 0.22, dh = bh * 0.62;
-  ctx.fillStyle = '#6b4a34'; ctx.fillRect(-bw * 0.3, top + bh - dh, dw, dh); ctx.strokeRect(-bw * 0.3, top + bh - dh, dw, dh);          // door
-  ell(-bw * 0.3 + dw * 0.78, top + bh - dh * 0.45, Math.max(0.6, dw * 0.08), Math.max(0.6, dw * 0.08), 0, '#f2c230');                // doorknob
-  const ws = Math.min(bw * 0.26, bh * 0.42), wx = bw * 0.08, wy = top + bh * 0.22;
-  ctx.fillStyle = '#bfe3f5'; ctx.fillRect(wx, wy, ws, ws); ctx.strokeRect(wx, wy, ws, ws);                                             // window
-  ctx.beginPath(); ctx.moveTo(wx + ws / 2, wy); ctx.lineTo(wx + ws / 2, wy + ws); ctx.moveTo(wx, wy + ws / 2); ctx.lineTo(wx + ws, wy + ws / 2); ctx.lineWidth = 0.6; ctx.stroke();
-  if (atRisk) { ctx.strokeStyle = '#d95926'; ctx.lineWidth = 2; ctx.setLineDash([4, 2]); ctx.strokeRect(-w / 2 - 3, top - h * 0.66, w + 6, bh + h * 0.7); ctx.setLineDash([]); }
+  // a simple painted cottage: a cream box, a coloured gable roof and a door to match
+  const r = seeded(Math.round(seedX) + 17), roof = HOUSE_ROOFS[Math.floor(r() * HOUSE_ROOFS.length)];
+  const bw = w * 0.82, bh = h * 0.72, top = -h * 0.2;
+  ctx.fillStyle = '#fbf8f0'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-bw / 2, top, bw, bh, Math.max(1, bw * 0.06)) : ctx.rect(-bw / 2, top, bw, bh); ctx.fill();
+  ctx.fillStyle = roof; ctx.strokeStyle = roof; ctx.lineWidth = Math.max(1, w * 0.05); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-w / 2, top + 0.5); ctx.lineTo(0, top - h * 0.6); ctx.lineTo(w / 2, top + 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const dw = bw * 0.28, dh = bh * 0.48;
+  ctx.fillRect(-dw / 2, top + bh - dh, dw, dh);
+  if (atRisk) { ctx.strokeStyle = '#c8613f'; ctx.lineWidth = 2; ctx.setLineDash([4, 2]); ctx.strokeRect(-w / 2 - 3, top - h * 0.66, w + 6, bh + h * 0.7); ctx.setLineDash([]); }
 }
 function houseVisible(h) { return !houseBlockedByStructure(h); }
 function houseRaw(h) {
@@ -1175,49 +1175,67 @@ function drawChart() {
 
 // ---------- tools ----------
 const TOOLS = [
-  { id: 'inspect', label: 'Look', hint: '<b>Look:</b> hover anywhere to see what is there: water depth and waves, beach width and sand drift, or details of a structure, river or nesting area.',
+  { id: 'inspect', label: 'Look', hint: '<b>Look:</b> hover anywhere to see what is there, and click anything you built to change its size. Hovering shows water depth and waves, beach width and sand drift, or details of a structure, river, or nesting area.',
     svg: '<circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
   { id: 'groin', label: 'Groin', hint: '<b>Groin:</b> click the water where you want the tip, or click the beach for a 80 m groin. Drag up or down to change its length.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><rect x="10" y="3" width="4" height="15" rx="2" fill="currentColor"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><rect x="10" y="3" width="4" height="15" rx="2" fill="currentColor"/>' },
   { id: 'tgroin', label: 'T-groin', hint: '<b>T-groin:</b> a groin with a shore-parallel head on both sides that shelters the beach behind it. Click the water for the tip.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><rect x="10.5" y="6" width="3" height="12" rx="1.5" fill="currentColor"/><rect x="5" y="4" width="14" height="3.5" rx="1.5" fill="currentColor"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><rect x="10.5" y="6" width="3" height="12" rx="1.5" fill="currentColor"/><rect x="5" y="4" width="14" height="3.5" rx="1.5" fill="currentColor"/>' },
   { id: 'spur', label: 'Spur', hint: '<b>Spur:</b> a groin or jetty with an arm off one side only, like the new Camp Ellis spur. Click the water for the tip, then drag left or right to choose the side and length of the arm (a plain click points it toward the incoming waves).',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><rect x="14" y="4" width="3" height="14" rx="1.5" fill="currentColor"/><rect x="4" y="4" width="13" height="3.5" rx="1.5" fill="currentColor"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><rect x="14" y="4" width="3" height="14" rx="1.5" fill="currentColor"/><rect x="4" y="4" width="13" height="3.5" rx="1.5" fill="currentColor"/>' },
   { id: 'jetty', label: 'Jetty', hint: '<b>Jetty:</b> a long, heavy groin, usually at a river mouth or harbor. Click the water far out for the tip.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><rect x="9.5" y="1" width="5" height="17" rx="2" fill="currentColor"/>' },
-  { id: 'island', label: 'Island', hint: '<b>Island:</b> click in the water to place a small island; drag sideways to make it bigger. Like a breakwater, it blocks the waves, which bend around it, so the beach behind it builds out into a salient or even a tombolo joining the island.',
-    svg: '<path d="M1 19 Q6 17 12 19 T23 19" stroke="#2f82ad" stroke-width="1.6" fill="none"/><ellipse cx="12" cy="12" rx="9" ry="5" fill="#e2c68c" stroke="currentColor" stroke-width="1.1"/><ellipse cx="12" cy="11.2" rx="5.5" ry="3" fill="#5f8a45"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><rect x="9.5" y="1" width="5" height="17" rx="2" fill="currentColor"/>' },
+  { id: 'island', label: 'Island', hint: '<b>Island:</b> click in the water to place a small island; drag away from that spot in any direction to stretch it that way. Like a breakwater, it blocks the waves, which bend around it, so the beach behind it builds out into a salient or even a tombolo joining the island.',
+    svg: '<path d="M1 19 Q6 17 12 19 T23 19" stroke="#2f82ad" stroke-width="1.6" fill="none"/><ellipse cx="12" cy="12" rx="10" ry="6" fill="#eef3ef"/><ellipse cx="12" cy="12" rx="8.5" ry="4.8" fill="#b39a77"/><ellipse cx="11" cy="11" rx="5.5" ry="3" fill="#c4ab88"/><ellipse cx="10.4" cy="10.4" rx="2.6" ry="1.4" fill="#e2d0b0"/>' },
   { id: 'breakwater', label: 'Breakwater', hint: '<b>Breakwater:</b> click in the water (drag sideways to set its length) to place a rock barrier parallel to shore.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><rect x="4" y="5" width="16" height="4" rx="2" fill="currentColor"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><rect x="4" y="5" width="16" height="4" rx="2" fill="currentColor"/>' },
   { id: 'headland', label: 'Headland', hint: '<b>Rocky headland:</b> click the water for its tip. A natural point of rock: no sand gets around it, it shelters the beach in its lee, and it reflects waves back onto the beach beside it. Free, because nature built it.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><path d="M6 18 C5 10 8 4 12 3 C16 4 19 10 18 18Z" fill="#7a7068" stroke="currentColor" stroke-width="1.2"/><path d="M8 17 C8 12 10 9 12 8 C14 9 16 12 16 17Z" fill="#6d8f4e"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M5 18 C4 10 8 3 12 2 C16 3 20 10 19 18Z" fill="#b39a77"/><path d="M7.5 18 C7 12 9.5 7 12 6 C14.5 7 17 12 16.5 18Z" fill="#c4ab88"/><path d="M10 18 C10 14 11 11 12 10.5 C13 11 14 14 14 18Z" fill="#e2d0b0"/>' },
   { id: 'grass', label: 'Dune grass', hint: '<b>Dune grass:</b> drag out a rectangle on the dune or upper beach to plant beach grass (a click plants a 120 m strip). It starts sparse and thickens over a few years, spreading about 2 m a year along the beach and 1.5 m a year toward the water while the beach is wide, building a new foredune. Its roots hold the dune together, so storms erode it more slowly. It won\'t stop sand drifting along the shore, and it dies back where the sea gets close.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><path d="M5 17 L4 9 M5 17 L6 10 M10 17 L9 7 M10 17 L11.5 8 M15 17 L14 9 M15 17 L16.5 8 M19 17 L18.5 10" stroke="#4f8a3a" stroke-width="1.6" stroke-linecap="round" fill="none"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M5 17 L4 9 M5 17 L6 10 M10 17 L9 7 M10 17 L11.5 8 M15 17 L14 9 M15 17 L16.5 8 M19 17 L18.5 10" stroke="#4f8a3a" stroke-width="1.6" stroke-linecap="round" fill="none"/>' },
   { id: 'seawall', label: 'Seawall', hint: '<b>Seawall:</b> drag along the back of the beach to armour it. The shoreline cannot retreat past the wall.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><rect x="2" y="11" width="20" height="4" fill="currentColor"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><rect x="2" y="11" width="20" height="4" fill="currentColor"/>' },
   { id: 'nourish', label: 'Add sand', hint: '<b>Add sand:</b> click the beach for a beach fill, or click the water to dump sand offshore and watch the waves push it toward shore (sand dumped deeper than the closure depth never moves). The size is set with the Sand fill size slider.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><path d="M5 16 Q12 5 19 16Z" fill="#d7b270" stroke="currentColor" stroke-width="1.4"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M5 16 Q12 5 19 16Z" fill="#d7b270" stroke="currentColor" stroke-width="1.4"/>' },
   { id: 'river', label: 'River', hint: '<b>River:</b> click the beach to add a river. Set its width and how much sand it carries with the River width and River sand sliders below. The sliders also change the river you placed last.',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><path d="M11 23 C8 18 15 15 11 9 M11 9 l-3 -5" stroke="#2f82ad" stroke-width="3.2" fill="none" stroke-linecap="round"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M11 23 C8 18 15 15 11 9 M11 9 l-3 -5" stroke="#2f82ad" stroke-width="3.2" fill="none" stroke-linecap="round"/>' },
   { id: 'nest', label: 'Nesting area', hint: '<b>Nesting area:</b> click the upper beach to rope off a shorebird nesting area, or drag to choose its size (sideways for length, toward the sea for depth; each pair needs about 30 m of beach). Piping plovers and least terns nest on open sand just in front of the dunes, May–August).',
-    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#e2c68c"/><path d="M4 16V9M20 16V9M4 10h16" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 1.5" fill="none"/><ellipse cx="12" cy="13" rx="4" ry="2.6" fill="#d8c7a0" stroke="currentColor" stroke-width="1"/><circle cx="15.2" cy="11" r="1.7" fill="#d8c7a0" stroke="currentColor" stroke-width="1"/><path d="M13.6 12.3h3" stroke="#1b1b1b" stroke-width="1.2"/>' },
+    svg: '<rect x="2" y="16" width="20" height="6" rx="1" fill="#efdcab"/><path d="M4 16V9M20 16V9M4 10h16" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 1.5" fill="none"/><ellipse cx="12" cy="13" rx="4" ry="2.6" fill="#d8c7a0" stroke="currentColor" stroke-width="1"/><circle cx="15.2" cy="11" r="1.7" fill="#d8c7a0" stroke="currentColor" stroke-width="1"/><path d="M13.6 12.3h3" stroke="#1b1b1b" stroke-width="1.2"/>' },
   { id: 'build', label: 'Rebuild house', hint: '<b>Rebuild house:</b> click an empty lot to rebuild a washed-away house. It needs at least 20 m of beach in front (or a seawall).',
     svg: '<path d="M4 12l8-7 8 7v9H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="10" y="15" width="4" height="6" fill="currentColor"/>' },
-  { id: 'erase', label: 'Remove', hint: '<b>Remove:</b> click a structure, river or nesting area to take it away.',
+  { id: 'erase', label: 'Remove', hint: '<b>Remove:</b> click a structure, river, or nesting area to take it away.',
     svg: '<path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' }
 ];
 const toolbar = document.getElementById('toolbar'), toolHint = document.getElementById('toolHint');
 // tools are grouped; the ones marked x appear only in Explorer mode
 const TOOL_GROUPS = [
-  ['Basics', ['inspect', 'erase', 'build']],
+  ['Look', ['inspect', 'erase', 'build']],
   ['Hard fixes', ['groin', 'tgroin', 'spur', 'jetty', 'breakwater', 'seawall', 'headland']],
-  ['Soft fixes', ['nourish', 'grass']],
+  ['Soft fixes', ['grass', 'nourish']],
   ['Nature', ['river', 'island', 'nest']]
 ];
 const EXPLORER_TOOLS = new Set(['tgroin', 'spur', 'headland', 'river', 'island']);
+const GROUP_TITLE = { 'Look': 'Look and edit' }, GROUP_ICON = {
+  'Look': '<circle cx="9" cy="9" r="5.5"/><path d="M13 13 L17 17"/>', 'Hard fixes': '<path d="M10 17 V4"/><path d="M5 4 H15"/>',
+  'Soft fixes': '<path d="M2 15 Q10 6 18 15 Z"/>', 'Nature': '<path d="M10 17 Q4 10 10 3 Q16 10 10 17 Z"/><path d="M10 17 V8"/>' };
+const groupBar = document.getElementById('groupBar'), trayTitle = document.getElementById('hTools');
+let openGroup = 'Look';
+function showGroup(name) {
+  openGroup = name; trayTitle.textContent = GROUP_TITLE[name] || name;
+  toolbar.querySelectorAll('.tool-group').forEach(r => r.classList.toggle('open', r.dataset.group === name));
+  groupBar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.group === name));
+  document.querySelectorAll('.tool-extras [data-g]').forEach(e => e.classList.toggle('shown', e.dataset.g === name));
+  const g = TOOL_GROUPS.find(([n]) => n === name);
+  if (g && S.tool && !g[1].includes(S.tool)) toolHint.innerHTML = `<b>${name}:</b> pick one, then click the beach or the water where you want it.`;
+}
 TOOL_GROUPS.forEach(([name, ids]) => {
-  const row = document.createElement('div'); row.className = 'tool-group' + (ids.every(id => EXPLORER_TOOLS.has(id)) ? ' x-only' : '');
-  row.innerHTML = `<span class="tg-label">${name}</span><div class="tg-btns"></div>`;
+  const gb = document.createElement('button'); gb.type = 'button'; gb.className = 'gbtn' + (name === 'Look' ? ' look' : ''); gb.dataset.group = name;
+  if (ids.every(id => EXPLORER_TOOLS.has(id))) gb.classList.add('x-only');
+  gb.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true">${GROUP_ICON[name]}</svg><span>${name}</span>`;
+  gb.addEventListener('click', () => { showGroup(name); if (name === 'Look') setTool('inspect'); });
+  groupBar.appendChild(gb);
+  const row = document.createElement('div'); row.className = 'tool-group' + (ids.every(id => EXPLORER_TOOLS.has(id)) ? ' x-only' : ''); row.dataset.group = name;
+  row.innerHTML = `<span class="tg-label sr">${name}</span><div class="tg-btns"></div>`;
   const btns = row.querySelector('.tg-btns');
   for (const id of ids) {
     const t = TOOLS.find(x => x.id === id); if (!t) continue;
@@ -1229,6 +1247,7 @@ TOOL_GROUPS.forEach(([name, ids]) => {
 });
 function setTool(id) {
   S.tool = id; stage.dataset.tool = id;
+  { const g = TOOL_GROUPS.find(([, ids]) => ids.includes(id)); if (g && g[0] !== openGroup) showGroup(g[0]); groupBar.querySelectorAll('button').forEach(b => b.classList.toggle('has-tool', !!g && b.dataset.group === g[0])); }
   toolbar.querySelectorAll('.tool').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === id));
   // one sentence first, the rest behind "more"
   const full = TOOLS.find(t => t.id === id).hint, cut = full.search(/\.\s/);
@@ -1251,7 +1270,7 @@ function makeDraft(tool, p) {
     const x = snapX(p.X), tip = p.Y > sh + 15 ? p.Y : sh + def, w = W || currentWaves();
     return { type: tool, x, tip: clamp(tip, sh + 10, YL - 20), head: tool === 'spur' ? 70 : 45, side: w.thb >= 0 ? -1 : 1, x0: p.X, y0: p.Y, userTip: p.Y > sh + 15 };
   }
-  if (tool === 'island') { const Y = Math.max(p.Y, sh + 70); return { type: 'island', xs: p.X, x: clamp(p.X, 40, XL - 40), y: clamp(Y, sh + 60, YL - 50), rx: 70, ry: 40, isl: true }; }
+  if (tool === 'island') { const Y = Math.max(p.Y, sh + 70); return { type: 'island', xs: p.X, ys: p.Y, x: clamp(p.X, 40, XL - 40), y: clamp(Y, sh + 60, YL - 50), rx: 70, ry: 40, rot: 0, isl: true }; }
   if (tool === 'breakwater') {
     const yb = clamp(Math.max(p.Y, sh + 40), sh + 30, YL - 30);
     return { type: 'breakwater', xs: p.X, x1: clamp(p.X - 110, 0, XL), x2: clamp(p.X + 110, 0, XL), y: yb, dragged: false };
@@ -1265,7 +1284,11 @@ function makeDraft(tool, p) {
 }
 function updateDraft(p) {
   if (!draft) return;
-  if (draft.isl) { const r = Math.abs(p.X - draft.xs); if (r > 10) { draft.rx = clamp(r, 30, 250); draft.ry = clamp(draft.rx * 0.55, 25, 90); } return; }
+  if (draft.isl) {                     // drag away from the centre in any direction: the island stretches that way
+    const dX = p.X - draft.xs, dY = p.Y - draft.ys, r = Math.hypot(dX, dY);
+    if (r > 10) { draft.rx = clamp(r, 30, 250); draft.ry = clamp(draft.rx * 0.5, 25, 90); let a = Math.atan2(dY, dX); if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI; draft.rot = Math.abs(a) < 0.12 ? 0 : a; }
+    return;
+  }
   if (isStem(draft)) {
     const sh = shoreAt(draft.x); if (Math.abs(p.Y - draft.y0) > 6) draft.tip = clamp(p.Y, sh + 10, YL - 20);
     if (draft.type === 'spur' && Math.abs(p.X - draft.x0) > 12) { draft.side = p.X < draft.x ? -1 : 1; draft.head = clamp(Math.abs(p.X - draft.x), 25, 250); }
@@ -1297,7 +1320,7 @@ function commitDraft() {
     return;
   }
   if (d.x2 !== undefined && d.x2 - d.x1 < 40) { d.x1 = clamp(d.xs - 60, 0, XL); d.x2 = clamp(d.xs + 60, 0, XL); }
-  if (d.type === 'island') { const sh = Math.max(shoreAt(d.x - d.rx), shoreAt(d.x), shoreAt(d.x + d.rx)); d.y = clamp(Math.max(d.y, sh + 20 + d.ry), 0, YL - d.ry - 5); delete d.isl; delete d.xs; }
+  if (d.type === 'island') { const hx = islHX(d), hy = islHY(d), sh = Math.max(shoreAt(d.x - hx), shoreAt(d.x), shoreAt(d.x + hx)); d.y = clamp(Math.max(d.y, sh + 20 + hy), 0, YL - hy - 5); delete d.isl; delete d.xs; delete d.ys; }
   if (d.type === 'grass') { if (d.y2 - d.y1 < 8) { d.y1 = DUNE_TOE - 4; d.y2 = DUNE_TOE + 16; } d.y = (d.y1 + d.y2) / 2; d.t0 = S.t; delete d.box; delete d.ys; }
   addStructure(d);
 }
@@ -1335,7 +1358,7 @@ function eraseAt(p) {
   for (const s of S.structures) {
     let d = 1e9;
     if (isStem(s)) { d = seg(s.x, STEM_ROOT, s.x, s.tip); const hsp = headSpan(s); if (hsp) d = Math.min(d, seg(hsp[0], s.tip, hsp[1], s.tip)); }
-    else if (s.type === 'island') d = ((p.X - s.x) / s.rx) ** 2 + ((p.Y - s.y) / s.ry) ** 2 <= 1.2 ? 0 : 1e9;
+    else if (s.type === 'island') d = inIsland(s, p.X, p.Y, 1.2) ? 0 : 1e9;
     else if (s.type === 'grass') d = p.X >= s.x1 && p.X <= s.x2 && p.Y >= s.y1 - 4 && p.Y <= s.y2 + 4 ? 0 : 1e9;
     else if (s.type === 'breakwater' || s.type === 'seawall') d = seg(s.x1, s.y, s.x2, s.y);
     else if (s.type === 'river') d = seg(s.x, 0, s.x, shoreAt(s.x));
@@ -1350,7 +1373,7 @@ function eraseAt(p) {
 }
 cv.addEventListener('pointerdown', e => {
   const p = worldFromEvent(e);
-  if (S.tool === 'inspect') return;
+  if (S.tool === 'inspect') { const hit = pickAt(p); if (hit) openEditor(hit, e); else closeEditor(); return; }
   if (S.tool === 'erase') { eraseAt(p); return; }
   if (S.tool === 'nourish') { if (p.Y > shoreAt(p.X) + 8) nourishOffshore(snapX(p.X), p.Y); else nourish(snapX(p.X)); return; }
   if (S.tool === 'river') { addStructure({ type: 'river', x: snapX(p.X), w: S.riverW, q: S.rq }); toast(`🏞️ A new river, ${S.riverW} m wide, bringing ${fmtVol(S.rq)} m³ of sand a year.`); return; }
@@ -1387,11 +1410,11 @@ function showTip(e, p) {
   const overTxt = S.over[cell] > 0.05 ? '<br>🌊 Waves have washed over the dune here' : '';
   const onRock = S.structures.find(st => (isStem(st) && st.type !== 'headland' && Math.abs(p.X - st.x) < 12 && p.Y > STEM_ROOT && p.Y < st.tip + 6) || (st.type === 'breakwater' && p.X > st.x1 && p.X < st.x2 && Math.abs(p.Y - st.y) < 10) || (headSpan(st) && Math.abs(p.Y - st.tip) < 10 && p.X >= headSpan(st)[0] - 4 && p.X <= headSpan(st)[1] + 4));
   const river = S.structures.find(st => st.type === 'river' && Math.abs(p.X - st.x) < st.w / 2 && p.Y < sh);
-  const isl = S.structures.find(st => st.type === 'island' && ((p.X - st.x) / st.rx) ** 2 + ((p.Y - st.y) / st.ry) ** 2 <= 1.1);
+  const isl = S.structures.find(st => st.type === 'island' && inIsland(st, p.X, p.Y, 1.1));
   const mound = S.mounds.find(m => Math.abs(m.x - p.X) < MSX * 1.2 && Math.abs(m.y - p.Y) < MSY * 1.5);
   if (isl) {
     const gap = islandFront(isl, isl.x) - shoreAt(isl.x);
-    tip.innerHTML = `🏝️ <b>Island</b> · ${where}<br>${Math.round(2 * isl.rx)} m across, ${Math.max(0, gap).toFixed(0)} m from the beach<br>${gap < 8 ? 'A tombolo now joins it to the beach' : 'Waves bend around it; the beach behind it builds out'}`;
+    tip.innerHTML = `🏝️ <b>Island</b> · ${where}<br>${Math.round(2 * isl.rx)} m long and ${Math.round(2 * isl.ry)} m wide, ${Math.max(0, gap).toFixed(0)} m from the beach<br>${gap < 8 ? 'A tombolo now joins it to the beach' : 'Waves bend around it; the beach behind it builds out'}`;
   } else if (mound) {
     tip.innerHTML = `🟫 <b>Sand dumped offshore</b> · ${where}<br>${fmtVol(mound.V)} m³ left, ${(mound.h || 0).toFixed(1)} m deep<br>${mound.stuck ? 'Below the closure depth: waves can\'t move it' : 'Waves are pushing it toward the beach'}`;
   } else if (onHead) {
@@ -1415,6 +1438,7 @@ function showTip(e, p) {
     const wid = sh - faceY, ht = Math.max(0, wid - S.tideAmp / BETA_F);
     tip.innerHTML = `🏖️ <b>Beach</b> · ${where}<br>Dry beach ${Math.max(0, wid).toFixed(0)} m wide at mid-tide, ${ht.toFixed(0)} m at high tide (${(sh - S.y0[cell] >= 0 ? '+' : '−') + Math.abs(sh - S.y0[cell]).toFixed(1)} m since the start)<br>Sand drifting ${fmtQ(q)}${duneTxt}${grassTxt}${nestTxt}`;
   }
+  if (S.tool === 'inspect' && pickAt(p)) tip.innerHTML += '<br><b>Click it to change its size</b>';
   tip.style.left = Math.min(e.clientX - r.left, r.width - 280) + 'px'; tip.style.top = Math.min(e.clientY - r.top, r.height - 130) + 'px';
   tip.hidden = false;
 }
@@ -1445,7 +1469,7 @@ function setMode(m) {
     spring: 'Spring waves all year: moderate, from the east. The calendar still runs.',
     summer: 'Summer waves all year: small, from the SSE. The calendar still runs.',
     fall: 'Fall waves all year: moderate, from the SE to E. The calendar still runs.',
-    custom: 'Your own waves: set the direction, height and period below.'
+    custom: 'Your own waves: set the direction, height, and period below.'
   };
   $('modeNote').textContent = notes[m];
   $('waveTag').textContent = m === 'cycle' ? 'Year-round waves' : m === 'custom' ? 'Custom waves' : { winter: '❄️', spring: '🌷', summer: '☀️', fall: '🍂' }[m] + ' ' + m[0].toUpperCase() + m.slice(1) + ' waves all year';
@@ -1489,7 +1513,7 @@ function speedLabel(sp) {
 const SPEED_STEPS = [1 / 30, 1 / 15, 1 / 8, 1 / 4, 1 / 2, 1, 2];   // years per second
 function setSpeed(sp) {
   S.speed = sp; const r = $('speed'); r.value = spTo(sp); r.setAttribute('aria-valuetext', speedLabel(sp));
-  if (HIST.ready) histUI(); else $('speedo').textContent = 'Speed: ' + speedLabel(sp);
+  if (HIST.ready) histUI(); else $('speedo').textContent = speedLabel(sp);
 }
 // the speed slider runs smoothly from 1 year every 30 s to 2 years per second (log scale); Fast-forward jumps between steps
 $('speed').addEventListener('input', e => setSpeed(spFrom(+e.target.value)));
@@ -1512,8 +1536,8 @@ $('btnPause').addEventListener('click', () => setPlaying(false));
 (function () {
   const row = toolbar.querySelector('.tool-group .tg-btns'); if (!row) return;
   const mk = (id, txt, title, fn, first) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'btn tool-act' + (first ? ' first' : ''); b.textContent = txt; b.title = title; b.addEventListener('click', fn); row.appendChild(b); };
-  mk('btnUndo', '↩️ Undo', 'Remove the last thing you built', () => { S.structures.pop(); scatterParticles(); refreshTerms(); }, true);
-  mk('btnClear', '🧹 Remove all', 'Remove every structure', () => { S.structures = []; scatterParticles(); refreshTerms(); });
+  mk('btnUndo', 'Undo', 'Remove the last thing you built', () => { S.structures.pop(); scatterParticles(); refreshTerms(); }, true);
+  mk('btnClear', 'Remove all', 'Remove every structure', () => { S.structures = []; scatterParticles(); refreshTerms(); });
 })();
 $('btnReset').addEventListener('click', () => { endChallenge(null); resetBeach(); refreshTerms(); });
 $('btnNoreaster').addEventListener('click', () => startStorm('noreaster'));
@@ -1644,7 +1668,7 @@ const PLACES = {
       addStructure({ type: 'jetty', x: 120, tip: sh0(160) + 130 });
       addStructure({ type: 'seawall', x1: 200, x2: 1300, y: DUNE_TOE + 2 });
     },
-    blurb: 'Gooch\'s, Middle and Mother\'s beaches along Beach Avenue face south-southeast, with a long seawall behind them. The Kennebunk River reaches the sea at the ENE end between two short stone jetties (the west jetty is about 590 ft or 180 m long after its 1966 extension). Most waves here come from the south-southeast. With the seawall and no dry upper beach, there is no nesting habitat here. Gooch\'s high-tide beach is about 20–27 m wide near the river and only a few metres at the west end (MGS).' },
+    blurb: 'Gooch\'s, Middle, and Mother\'s beaches along Beach Avenue face south-southeast, with a long seawall behind them. The Kennebunk River reaches the sea at the ENE end between two short stone jetties (the west jetty is about 590 ft or 180 m long after its 1966 extension). Most waves here come from the south-southeast. With the seawall and no dry upper beach, there is no nesting habitat here. Gooch\'s high-tide beach is about 20–27 m wide near the river and only a few metres at the west end (MGS).' },
   ogunquit: { nests: [[280, 3], [600, 3], [920, 3], [1230, 3]], name: 'Ogunquit Beach', normal: 105, turn: 19, expo: 0.9, d50: 0.25, hstar: 8, K1: 0.2,
     dbw: [[0, 36], [500, 35], [1000, 33], [1500, 34]],
     build: () => { addStructure({ type: 'river', x: 1440, w: 45, q: 8000 }); },
@@ -1684,6 +1708,7 @@ function loadPlace(k) {
   S.sandAdded = pl.fill ? pl.fill.V : 0;
   syncSliders(); refreshTerms(); setPlaying(false);
   chips.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.place === k));
+  $('placeName').textContent = pl.name;
   $('placeBlurb').innerHTML = `<b>${pl.name}.</b> ${pl.blurb}` + (k === 'generic' ? '' : ' <span class="fine">This is a simplified 1.5 km stretch: structure sizes and positions are approximate, and the settings are teaching estimates, not a calibrated model. Press Start to run it.</span>');
   if (k !== 'generic') { placed(); toast(`📍 Welcome to ${pl.name}! Press Start when you're ready.`); }
 }
@@ -1700,7 +1725,7 @@ function resetBeach() {
 }
 
 // ---------- equations panel ----------
-const HX = { grass: '4F8A3A', blue: '2F78D6', orange: 'D95926', purple: '8A55C9', slate: '7A8790', green: '1FA37A', amber: 'C98500', teal: '1690A0', navy: '3A5FA8', rock: '6B625A', sand: 'B07A2A', money: '2E7D32' };
+const HX = { grass: '6F8F4E', blue: '4F7F9C', orange: 'B0563F', purple: '8A6A7E', slate: '6B7578', green: '5A7A4A', amber: 'A87A22', teal: '2F6A73', navy: '3F5F80', rock: '9A7B55', sand: 'A0783C', money: '5A7A4A' };
 const col = (c, s) => String.raw`{\color{#${c}}{${s}}}`;
 function activeSet() {
   const t = new Set(S.structures.map(s => s.type));
@@ -1745,7 +1770,7 @@ const TERMS = [
     live: [['Drift mid-beach', 'Qmid'], ['Share on line 1', 'fshare'], ['\\(a_1\\)', 'a1']] },
   { key: 'waves', core: true, c: 'blue', title: 'Waves: refraction and diffraction', tag: '✓ always on',
     tex: String.raw`\begin{gathered}H_b = 0.39\,g^{1/5}\left(T H_0^2\right)^{2/5}\\ \left|\nabla\psi\right| = k,\qquad \omega^2 = gk\tanh kh\\ \text{crests: } \psi = 2\pi n + \omega t\end{gathered}`,
-    text: 'Offshore waves of height \\(H_0\\) grow as the water shallows and break at height \\(H_b\\). The sim tracks the wave phase \\(\\psi\\) over the whole sea bed. Waves slow down in shallow water, so crests bend to face the depth contours (refraction), and they wrap around the ends of groins, jetties, breakwaters and headlands into their shadows (diffraction). The wave angle at the breakers, \\(\\theta_b\\), drives the drift.',
+    text: 'Offshore waves of height \\(H_0\\) grow as the water shallows and break at height \\(H_b\\). The sim tracks the wave phase \\(\\psi\\) over the whole sea bed. Waves slow down in shallow water, so crests bend to face the depth contours (refraction), and they wrap around the ends of groins, jetties, breakwaters, and headlands into their shadows (diffraction). The wave angle at the breakers, \\(\\theta_b\\), drives the drift.',
     live: [['\\(H_0\\)', 'H0'], ['\\(H_b\\)', 'Hb'], ['\\(\\theta_0 \\to \\theta_b\\)', 'ang'], ['\\(\\theta_b\\) along the beach', 'thRange'], ['Surf zone', 'yB']] },
   { key: 'cross', core: true, c: 'blue', title: 'Beach breathing (cross-shore)', tag: '✓ always on',
     tex: String.raw`\begin{gathered}q_y = K\,(y_2-y_1-W_{eq})\\ W_{eq} = W_0 + W'\,\frac{0.068H_b+S}{B+1.28H_b}\end{gathered}`,
@@ -1759,14 +1784,14 @@ const TERMS = [
     tex: String.raw`\frac{\partial y}{\partial t} \approx \varepsilon\,\frac{\partial^2 y}{\partial x^2},\qquad \varepsilon = \frac{2Q_0}{D}`,
     text: 'For small angles the drift equation turns into the heat equation (Pelnard-Considère, 1956). A bump of sand spreads out along the shore the way heat spreads along a metal bar.',
     live: [['\\(\\varepsilon\\)', 'eps'], ['A 500 m bump spreads in', 'tspread']] },
-  { key: 'groin', c: 'orange', title: 'Groins, spurs and jetties', tag: 'from your structures',
+  { key: 'groin', c: 'orange', title: 'Groins, spurs, and jetties', tag: 'from your structures',
     tex: String.raw`\begin{gathered}Q_i(x_g) = \mathrm{BYP}_i\,Q_i,\qquad y_B = \left(\frac{h_b}{A}\right)^{3/2}\\ \mathrm{BYP}_1 = 1-\frac{\min(y_G,\,w)}{w}\\ \mathrm{BYP}_2 = 1-\frac{(y_G-w)_+}{y_B-w}\end{gathered}`,
     text: 'A groin blocks the part of the surf zone it reaches, so sand piles up on the updrift side and the downdrift side starves. \\(y_G\\) is how far it sticks out past the shoreline, \\(y_B\\) is the surf-zone width and \\(w\\) the part of it inside line 2. A short groin blocks only line 1; a long one blocks both lines. Once the beach reaches the tip, sand bypasses. Waves are also calmer in its lee (Bakker, 1968). Long jetties and headlands reflect waves too, making them up to 25% bigger just updrift. A headland is a giant natural groin: \\(\\mathrm{BYP}=0\\).',
-    live: [['Bypassing', 'byp']], lock: 'Add a groin, spur, jetty or headland' },
+    live: [['Bypassing', 'byp']], lock: 'Add a groin, spur, jetty, or headland' },
   { key: 'breakwater', c: 'purple', title: 'Breakwater and island shadow', tag: 'from your structures',
     tex: String.raw`\begin{gathered}Q = \left(H_b^2C_g\right)_b\big[a_1\sin2(\theta_b-\phi)\\ \qquad -\,a_2\cos(\theta_b-\phi)\,\frac{\partial H_b}{\partial x}\big]\\ H_b \to K_d\,H_b\ \text{(in its shadow)}\end{gathered}`,
     text: 'Behind a breakwater the waves are smaller (\\(K_d \\lt 1\\)) because they only reach it by bending around the ends (diffraction). Sand flows from where waves are big to where they are small, building a bulge called a salient. If it reaches the breakwater it becomes a tombolo.',
-    live: [['Smallest \\(K_d\\) on shore', 'kd'], ['Shape', 'salient']], lock: 'Add a breakwater, T-groin, spur or island' },
+    live: [['Smallest \\(K_d\\) on shore', 'kd'], ['Shape', 'salient']], lock: 'Add a breakwater, T-groin, spur, or island' },
   { key: 'seawall', c: 'slate', title: 'Seawall', tag: 'from your structures',
     tex: String.raw`y(x,t) \ge y_w`,
     text: 'A seawall stops the shoreline from moving landward, but it does not stop sand from leaving. The beach in front narrows and can disappear. This is called coastal squeeze.',
@@ -1897,7 +1922,7 @@ function updateLive() {
 function updateReadouts() {
   const w = W || currentWaves();
   const mp = monthPos(), yr = Math.floor(S.t);
-  $('clock').textContent = `Year ${yr} · ${MONTHS[Math.floor(mp)]}`;
+  $('clock').textContent = clockText(S.t);
   if (stage.classList.contains('fs')) fsBarUI();
   let Qm = 0; for (let j = 40; j <= 110; j++) Qm += Q[j]; Qm /= 71;
   $('driftPill').textContent = UI.mode === 'simple' ? plainDrift(Qm) : 'Sand drift ' + fmtQ(Qm);
@@ -1979,15 +2004,17 @@ function histRestore(k) {
   HIST.at = k; HIST.last = sn.t;
   W = currentWaves(); WF.ok = false; WF.job = null; WF.prev = null; WF.tStart = -1e9;
   totals(); scatterParticles(); refreshTerms(); updateReadouts(); drawChart(); histUI();
-  if (k < HIST.snaps.length - 1) $('runStatus').innerHTML = '<b>Rewound.</b> Hold Fast-forward to replay, or press Start to carry on from here (what happened later is replaced).';
+  if (k < HIST.snaps.length - 1) $('runStatus').innerHTML = '<b>Rewound.</b> Fast-forward steps ahead a month; Start carries on from here (what happened later is replaced).';
 }
-const clockText = t => `Year ${Math.floor(t)} · ${MONTHS[Math.floor(((START_MONTH + t * 12) % 12 + 12) % 12)]}`;
+const clockText = t => `Year ${Math.floor(t + 1e-6)} · ${MONTHS[Math.floor(((START_MONTH + t * 12 + 1e-4) % 12 + 12) % 12)]}`;
 function histUI() {
   const n = HIST.snaps.length, k = HIST.at >= 0 ? HIST.at : n - 1, past = n > 1 && k < n - 1;
   $('btnRew').disabled = !!CHL.active || n < 2 || k <= 0;
-  $('btnRew').title = CHL.active ? 'Rewind is off during a challenge' : n < 2 ? 'Press Start first: then you can rewind to see what happened' : 'Hold to go back through what happened since you pressed Start';
+  $('btnRew').title = CHL.active ? 'Rewind is off during a challenge' : n < 2 ? 'Press Start first: then you can rewind to see what happened' : 'Back one month (hold to keep going)';
   document.querySelector('.timebar').classList.toggle('past', past);
-  $('speedo').textContent = past ? `Rewound to ${clockText(HIST.snaps[k].t)} (now: ${clockText(HIST.snaps[n - 1].t).replace('Year ', 'yr ')})` : 'Speed: ' + speedLabel(S.speed);
+  const short = t => clockText(t).replace('Year ', 'yr ');
+  $('speedo').textContent = past ? `⏪\uFE0E ${short(HIST.snaps[k].t)} (⏸\uFE0E ${short(HIST.snaps[n - 1].t)})` : speedLabel(S.speed);
+  $('btnFF').title = past ? 'Forward one month (hold to keep going)' : 'Run the model forward one month (hold to keep going)';
 }
 // hold a button to keep stepping; a quick click is one step
 function holdButton(btn, step) {
@@ -1999,11 +2026,27 @@ function holdButton(btn, step) {
   btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); step(0); } });
 }
 const histPos = () => HIST.at >= 0 ? HIST.at : HIST.snaps.length - 1;
-holdButton($('btnRew'), n => { if (CHL.active || HIST.snaps.length < 2) return; if (S.playing && HIST.at < 0) histRecord(true); histRestore(Math.max(0, histPos() - (n === 0 ? 2 : 1))); });
-holdButton($('btnFF'), n => {
+// the snapshot about a month from k: back (dir -1) or forward (+1)
+function histMonth(k, dir) {
+  const target = HIST.snaps[k].t + dir / 12, sn = HIST.snaps;
+  if (dir < 0) { let j = k - 1; while (j > 0 && sn[j].t > target + 1e-6) j--; return Math.max(0, j); }
+  let j = k + 1; while (j < sn.length - 1 && sn[j].t < target - 1e-6) j++; return Math.min(sn.length - 1, j);
+}
+// at the present, fast-forward runs the model itself forward one month, as fast as it can
+function runMonth() {
+  if (!HIST.snaps.length) histRecord(true);
+  const target = S.t + 1 / 12; let k = 0;
+  while (S.t < target - 1e-9 && k++ < 2000) {
+    const sp = S.storm ? 0.5 / 365 : S.speed;
+    advance(Math.min(0.05, (target - S.t) / sp)); nestSeasonTick(W); checkHouses(); histRecord(false);
+  }
+  histRecord(true); moveParticles(0.05); updateReadouts(); drawChart(); placed();
+}
+holdButton($('btnRew'), () => { if (CHL.active || HIST.snaps.length < 2) return; if (S.playing && HIST.at < 0) histRecord(true); histRestore(histMonth(histPos(), -1)); });
+holdButton($('btnFF'), () => {
   const past = HIST.snaps.length > 1 && HIST.at >= 0 && HIST.at < HIST.snaps.length - 1;
-  if (past && !CHL.active) histRestore(Math.min(HIST.snaps.length - 1, HIST.at + (n === 0 ? 2 : 1)));
-  else if (n === 0) nextSpeed();
+  if (past && !CHL.active) histRestore(histMonth(HIST.at, 1));
+  else { if (HIST.at >= 0) { HIST.snaps.length = HIST.at + 1; HIST.at = -1; } runMonth(); }
 });
 function frame(now) {
   requestAnimationFrame(frame);          // keep the loop alive even if one frame hits a problem
@@ -2036,13 +2079,15 @@ function setUI(m, save) {
   $('uiSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.ui === m));
   if (m === 'simple' && EXPLORER_TOOLS.has(S.tool)) setTool('inspect');
   if (m === 'simple' && S.mode === 'custom' && !CHL.active) setMode('cycle');
+  if (m === 'simple' && typeof showTab === 'function') { const cur = document.querySelector('.tabs [aria-selected="true"]'); if (cur && cur.classList.contains('x-only')) showTab('tab-wx'); }
+  if (m === 'simple' && typeof showGroup === 'function' && groupBar.querySelector(`[data-group="${openGroup}"]`)?.classList.contains('x-only')) showGroup('Look');
   if (save) { try { localStorage.setItem('shoreline-ui', m); } catch (e) {} }
   setTimeout(() => { resize(); drawChart(); }, 0);
 }
 $('uiSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setUI(b.dataset.ui, true); });
 
 // ---------- first-visit welcome: three steps ----------
-const STEPS = ['place', 'start', 'storm'], STEP_TARGET = { place: '#placeChips', start: '#btnStart', storm: '#btnNoreaster' };
+const STEPS = ['place', 'start', 'storm'], STEP_TARGET = { place: '#placeBtn', start: '#btnStart', storm: '#btnNoreaster' };
 const WEL = { on: false, done: new Set() };
 function stepsRender() {
   const box = $('welcome'), next = STEPS.find(k => !WEL.done.has(k));
@@ -2070,15 +2115,15 @@ $('helpBtn').addEventListener('click', () => {
 
 // ---------- "Show me around" tour ----------
 const TOUR = [
-  ['.timebar', '⏱️ Time', 'Start and pause the model here. Drag the speed slider (or tap Fast-forward) to speed time up, and once it has run, hold Rewind to go back and see what happened.'],
-  ['.toolcol', '🧰 Build', 'Pick a tool, then click the beach or the water. Hard fixes (rock structures) trap sand; soft fixes add sand or hold it in place. Hover with 🔍 Look to find out what anything is.'],
-  ['.places', '🗺️ Maine beaches', 'Load a real Maine beach, with its jetties, seawalls and rivers already built.'],
-  ['#stage', '🌊 The beach', 'Waves roll in from the top. The sand line moves as waves carry sand along the shore, and the little houses, dunes and plover nests react.'],
+  ['#placeBtn', '🗺️ Maine beaches', 'Load a real Maine beach, with its jetties, seawalls, and rivers already built, and read a little about it.'],
+  ['#stage', '🌊 The beach', 'Waves roll in from the top. The sand line moves as waves carry sand along the shore, and the little houses, dunes, and plover nests react.'],
   ['.chartbox', '📈 What changed', 'Green means the beach grew, orange means it eroded, lined up with the beach above.'],
-  ['.stats', '📋 Scoreboard', 'Houses at risk, nesting shorebirds and how much beach is left at high tide.'],
-  ['#hWx', '⛈️ Storms', 'Send a nor\'easter or a tropical storm and watch the beach take a beating, then slowly heal.'],
-  ['#challengeBox', '🏆 Challenges', 'Not sure what to try? Pick a goal, like saving Camp Ellis or growing a tombolo.'],
-  ['#uiSeg', '🔬 Simple or Explorer', 'Explorer adds more tools, the wave settings and the math behind the model.']
+  ['.ctlbar .timebar', '⏱️ Time', 'Start and pause the model here. Drag Speed to speed time up. Fast-forward jumps ahead a month at a time, and rewind steps back a month to see what happened.'],
+  ['#groupBar', '🧰 Build', 'Open a group, pick a tool in the tray below, then click the beach or the water. Hard fixes are rock structures; soft fixes add sand or hold it in place. Look tells you what anything is.'],
+  ['#btnNoreaster', '⛈️ Storms', 'Send a nor\'easter and watch the beach take a beating, then slowly heal. Tropical storms and sea-level rise are under Weather and sea level.'],
+  ['.stats', '📋 Scoreboard', 'How far the beach has moved, how much is left at high tide, houses at risk, and nesting shorebirds.'],
+  ['#tab-chal', '🏆 Challenges', 'Not sure what to try? Pick a goal, like saving Camp Ellis or growing a tombolo.'],
+  ['#uiSeg', '🔬 Simple or Explorer', 'Explorer adds more tools, the wave settings, and the math behind the model.']
 ];
 let tourI = -1, tourEl = null, tourBubble = null;
 function tourTarget(sel) { const el = document.querySelector(sel); return sel.startsWith('#h') ? el.closest('section') : el; }
@@ -2116,7 +2161,7 @@ const gapsToStructures = () => {
   let best = Infinity;
   for (const s of S.structures) {
     if (s.type === 'breakwater') { for (let i = cellOf(s.x1); i <= cellOf(s.x2); i++) best = Math.min(best, s.y - y[i]); }
-    if (s.type === 'island') { for (let i = cellOf(s.x - s.rx); i <= cellOf(s.x + s.rx); i++) best = Math.min(best, islandFront(s, (i + 0.5) * DX) - y[i]); }
+    if (s.type === 'island') { for (let i = cellOf(s.x - islHX(s)); i <= cellOf(s.x + islHX(s)); i++) best = Math.min(best, islandFront(s, (i + 0.5) * DX) - y[i]); }
   }
   return best;
 };
@@ -2132,7 +2177,7 @@ const CHALLENGES = [
     } },
   { id: 'houses', emoji: '🏠', title: 'Save Camp Ellis', goal: 'Keep every house standing for 25 years while the sea rises fast and nor\'easters hit at high tide.', place: 'campEllis', years: 25, speed: 1,
     setup() { S.slr = 12; S.timing = 'high'; setSeg('timingSeg', 'timing', 'high'); slr.value = S.slr; }, storms: [2, 5, 8, 11, 14, 17, 20, 23],
-    hint: 'Watch the houses beside the jetty. Sand fills, dune grass, a seawall or a groin can all buy time.',
+    hint: 'Watch the houses beside the jetty. Sand fills, dune grass, a seawall, or a groin can all buy time.',
     check(end) {
       const lost = housesLost(), risk = housesStanding().filter(h => houseStatus(h) === 'risk').length;
       if (lost) return { p: 0, text: 'A house washed away', lose: `A house washed away in year ${Math.floor(S.t)}.` };
@@ -2253,7 +2298,7 @@ setTool('inspect'); setMode('cycle'); setSpeed(SP_MIN); setPlaying(false);
 })();
 chips.querySelector('[data-place="generic"]').setAttribute('aria-pressed', 'true'); $('placeBlurb').innerHTML = '<b>Generic beach.</b> ' + PLACES.generic.blurb + ' Pick a Maine beach to load its structures and wave settings.';
 resize(); window.addEventListener('resize', () => { resize(); });
-if (window.ResizeObserver) { let lastH = ''; const ro = new ResizeObserver(() => { const k = ['.toprow', '.chartbox', 'header.top'].map(q => document.querySelector(q)?.offsetHeight).join(); if (k !== lastH) { lastH = k; resize(); } }); ['.toprow', '.chartbox', 'header.top'].forEach(q => { const e = document.querySelector(q); if (e) ro.observe(e); }); }
+if (window.ResizeObserver) { let lastH = ''; const ro = new ResizeObserver(() => { const k = ['.ctlbar', '.chartbox', 'header.top'].map(q => document.querySelector(q)?.offsetHeight).join(); if (k !== lastH) { lastH = k; resize(); } }); ['.ctlbar', '.chartbox', 'header.top'].forEach(q => { const e = document.querySelector(q); if (e) ro.observe(e); }); }
 resetBeach();
 refreshTerms(); updateReadouts(); drawChart();
 if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { /* waves still animate slowly; user can pause */ }
@@ -2265,6 +2310,117 @@ if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
   new MutationObserver(check).observe(pb, { childList: true, characterData: true, subtree: true });
   window.addEventListener('resize', () => { if (!pb.classList.contains('open')) check(); });
   check();
+})();
+// ---------- change a structure after placing it ----------
+// In Look mode, clicking a structure, river, grass patch, or nesting area opens a small card with sliders for its size.
+function pickAt(p) {
+  let best = null, bd = 30;
+  const seg = (x1, y1, x2, y2) => { const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1, t = clamp(((p.X - x1) * dx + (p.Y - y1) * dy) / L, 0, 1); return Math.hypot(p.X - x1 - t * dx, p.Y - y1 - t * dy); };
+  for (const s of S.structures) {
+    let d = 1e9;
+    if (s.type === 'headland') d = Math.abs(p.X - s.x) < stemHalfAt(s, p.Y) + 6 && p.Y < s.tip + 8 ? 0 : 1e9;
+    else if (isStem(s)) { d = seg(s.x, STEM_ROOT, s.x, s.tip); const hsp = headSpan(s); if (hsp) d = Math.min(d, seg(hsp[0], s.tip, hsp[1], s.tip)); }
+    else if (s.type === 'island') d = inIsland(s, p.X, p.Y, 1.2) ? 0 : 1e9;
+    else if (s.type === 'grass') d = p.X >= s.x1 && p.X <= s.x2 && p.Y >= s.y1 - 4 && p.Y <= s.y2 + 4 ? 1 : 1e9;
+    else if (s.type === 'breakwater' || s.type === 'seawall') d = seg(s.x1, s.y, s.x2, s.y);
+    else if (s.type === 'river') d = seg(s.x, 0, s.x, shoreAt(s.x)) - s.w / 2;
+    if (d < bd) { bd = d; best = s; }
+  }
+  if (best) return best;
+  return S.nests.find(n => Math.abs(p.X - n.x) <= nestHW(n) && p.Y > DUNE_TOE - 6 && p.Y < nestBack(n.x) + 6 + (n.d ?? 24)) || null;
+}
+const ED = { s: null };
+const NAMES = { groin: 'Groin', tgroin: 'T-groin', spur: 'Spur', jetty: 'Jetty', headland: 'Headland', breakwater: 'Breakwater', island: 'Island', seawall: 'Seawall', river: 'River', grass: 'Dune grass' };
+function islandSettle(s) { const hx = islHX(s), hy = islHY(s), sh = Math.max(shoreAt(s.x - hx), shoreAt(s.x), shoreAt(s.x + hx)); s.y = clamp(Math.max(s.y, sh + 20 + hy), 0, YL - hy - 5); }
+function editSpec(s) {
+  const sh = shoreAt(s.x ?? (s.x1 + s.x2) / 2), mid = o => (o.x1 + o.x2) / 2;
+  const span = (o, v, lo = 0, hi = XL) => { const m = mid(o); o.x1 = clamp(m - v / 2, lo, hi); o.x2 = clamp(m + v / 2, lo, hi); };
+  if (s.pairs !== undefined) return [   // a nesting area
+    { k: 'Length along the beach', u: 'm', min: 40, max: 500, step: 10, get: () => 2 * nestHW(s), set: v => { s.hw = v / 2; s.pairs = Math.min(s.pairs, nestCap(s)); } }];
+  if (isStem(s)) {
+    const out = [{ k: 'Sticks out past the shoreline', u: 'm', min: 10, max: Math.round(Math.min(s.type === 'jetty' || s.type === 'headland' ? 500 : 350, YL - 20 - sh)), step: 5,
+      get: () => Math.round(s.tip - shoreAt(s.x)), set: v => { s.tip = clamp(shoreAt(s.x) + v, shoreAt(s.x) + 10, YL - 20); } }];
+    if (s.type === 'tgroin') out.push({ k: 'Head length', u: 'm', min: 30, max: 300, step: 5, get: () => 2 * s.head, set: v => { s.head = v / 2; } });
+    if (s.type === 'spur') out.push({ k: 'Arm length', u: 'm', min: 25, max: 250, step: 5, get: () => s.head, set: v => { s.head = v; } },
+                                    { k: 'Arm points', side: true, get: () => s.side, set: v => { s.side = v; } });
+    return out;
+  }
+  if (s.type === 'breakwater') return [
+    { k: 'Length', u: 'm', min: 40, max: 600, step: 10, get: () => Math.round(s.x2 - s.x1), set: v => span(s, v) },
+    { k: 'Distance from the beach', u: 'm', min: 30, max: Math.round(YL - 30 - shoreAt(mid(s))), step: 5, get: () => Math.round(s.y - shoreAt(mid(s))), set: v => { s.y = shoreAt(mid(s)) + v; } }];
+  if (s.type === 'island') return [
+    { k: 'Length', u: 'm', min: 60, max: 500, step: 10, get: () => Math.round(2 * s.rx), set: v => { s.rx = v / 2; islandSettle(s); } },
+    { k: 'Width', u: 'm', min: 40, max: 300, step: 10, get: () => Math.round(2 * s.ry), set: v => { s.ry = v / 2; islandSettle(s); } },
+    { k: 'Turn', u: '°', min: -90, max: 90, step: 5, get: () => Math.round((s.rot || 0) * 180 / Math.PI), set: v => { s.rot = v * Math.PI / 180; islandSettle(s); } },
+    { k: 'Distance from the beach', u: 'm', min: 20, max: 450, step: 5, get: () => Math.max(20, Math.round(islandFront(s, s.x) - shoreAt(s.x))), set: v => { const f = islandFront(s, s.x); s.y += shoreAt(s.x) + v - (isFinite(f) ? f : s.y - islHY(s)); islandSettle(s); } }];
+  if (s.type === 'seawall') return [
+    { k: 'Length', u: 'm', min: 40, max: 1500, step: 10, get: () => Math.round(s.x2 - s.x1), set: v => { span(s, v); s.i1 = clamp(Math.floor(s.x1 / DX), 0, N - 1); s.i2 = clamp(Math.floor(s.x2 / DX), 0, N - 1); } }];
+  if (s.type === 'river') return [
+    { k: 'Width', u: 'm', min: 20, max: 200, step: 5, get: () => s.w, set: v => { s.w = v; } },
+    { k: 'Sand it brings', u: 'm³/yr', min: 0, max: 120000, step: 2000, get: () => s.q, set: v => { s.q = v; }, fmt: v => fmtVol(v) }];
+  if (s.type === 'grass') return [
+    { k: 'Length along the beach', u: 'm', min: 20, max: 800, step: 10, get: () => Math.round(s.x2 - s.x1), set: v => span(s, v) }];
+  return [];
+}
+function editChanged() { scatterParticles(); refreshTerms(); WF.tStart = -1e9; drawChart(); updateReadouts(); }
+function openEditor(s, e) {
+  const card = $('editCard'), spec = editSpec(s); if (!spec.length) return;
+  ED.s = s; tip.hidden = true;
+  const name = s.pairs !== undefined ? 'Nesting area' : NAMES[s.type] || 'Structure';
+  card.innerHTML = `<div class="ed-head"><h3 id="editTitle">${name}</h3><button type="button" class="ed-x" aria-label="Close">✕</button></div>` +
+    spec.map((f, i) => f.side
+      ? `<div class="ed-row"><span>${f.k}</span><div class="seg ed-side" role="group" aria-label="${f.k}"><button type="button" data-v="-1">← ${leftDir()}</button><button type="button" data-v="1">${rightDir()} →</button></div></div>`
+      : `<label class="ed-row"><span>${f.k}</span><input type="range" data-i="${i}" min="${f.min}" max="${Math.max(f.min + f.step, f.max)}" step="${f.step}"><output></output></label>`).join('') +
+    `<div class="ed-foot"><button type="button" class="btn ed-del">Remove</button><button type="button" class="btn primary ed-ok">Done</button></div>`;
+  const sync = () => {
+    card.querySelectorAll('input[data-i]').forEach(inp => { const f = spec[+inp.dataset.i], v = f.get(); inp.value = v; inp.nextElementSibling.textContent = (f.fmt ? f.fmt(v) : Math.round(v)) + (f.u === '°' ? '°' : ' ' + f.u); });
+    card.querySelectorAll('.ed-side button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === s.side));
+  };
+  card.querySelectorAll('input[data-i]').forEach(inp => inp.addEventListener('input', () => { spec[+inp.dataset.i].set(+inp.value); editChanged(); sync(); }));
+  card.querySelectorAll('.ed-side button').forEach(b => b.addEventListener('click', () => { s.side = +b.dataset.v; editChanged(); sync(); }));
+  card.querySelector('.ed-x').addEventListener('click', closeEditor);
+  card.querySelector('.ed-ok').addEventListener('click', closeEditor);
+  card.querySelector('.ed-del').addEventListener('click', () => {
+    if (s.pairs !== undefined) S.nests = S.nests.filter(n => n !== s); else S.structures = S.structures.filter(o => o !== s);
+    closeEditor(); editChanged();
+  });
+  sync(); card.hidden = false;
+  const r = stage.getBoundingClientRect(), cw = card.offsetWidth, chh = card.offsetHeight;
+  card.style.left = clamp(e.clientX - r.left + 14, 8, r.width - cw - 8) + 'px';
+  card.style.top = clamp(e.clientY - r.top - chh / 2, 8, Math.max(8, r.height - chh - 8)) + 'px';
+  card.querySelector('input, button').focus({ preventScroll: true });
+}
+function closeEditor() { ED.s = null; $('editCard').hidden = true; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ED.s) closeEditor(); });
+// a rewind, a new beach or a reset swaps the structures out from under the card: close it then
+setInterval(() => { if (ED.s && !S.structures.includes(ED.s) && !S.nests.includes(ED.s)) closeEditor(); if (ED.s && S.tool !== 'inspect') closeEditor(); }, 300);
+
+// ---------- calmer layout: tabs, place picker, tray ----------
+function showTab(id) {
+  document.querySelectorAll('.tabs [role="tab"]').forEach(t => {
+    const on = t.id === id; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
+    $(t.getAttribute('aria-controls')).hidden = !on;
+  });
+  if (id === 'tab-math' && $('mathBody').hidden) $('mathToggle').click();
+}
+(function () {
+  const tl = document.querySelector('.tabs');
+  tl.addEventListener('click', e => { const t = e.target.closest('[role="tab"]'); if (t) showTab(t.id); });
+  tl.addEventListener('keydown', e => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const tabs = [...tl.querySelectorAll('[role="tab"]')].filter(t => t.offsetParent), i = tabs.indexOf(document.activeElement);
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+    e.preventDefault(); tabs[j].focus(); showTab(tabs[j].id);
+  });
+  // the place picker: a button that opens the list of beaches and the note about the one loaded
+  const btn = $('placeBtn'), pop = $('placePop');
+  const setOpen = o => { pop.hidden = !o; btn.setAttribute('aria-expanded', o); if (o) window.dispatchEvent(new Event('resize')); };
+  btn.addEventListener('click', e => { e.stopPropagation(); setOpen(pop.hidden); });
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target) && e.target !== btn) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus(); } });
+  // the Sand fill slider belongs with Soft fixes; the river sliders with Nature
+  $('vol').closest('.tsl-wrap').dataset.g = 'Soft fixes'; $('rw').closest('.tsl-wrap').dataset.g = 'Nature'; $('rq').closest('.tsl-wrap').dataset.g = 'Nature';
+  showGroup('Look'); setTool(S.tool || 'inspect');
 })();
 // ---------- full screen beach ----------
 // Uses the browser's real full screen where it can (and asks a phone to turn to landscape); where that isn't allowed
@@ -2296,7 +2452,7 @@ document.addEventListener('fullscreenchange', () => { if (!fsEl()) FS.pseudo = f
 document.addEventListener('webkitfullscreenchange', () => { if (!fsEl()) FS.pseudo = false; fsSync(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && FS.pseudo) exitFS(); });
 $('fsPlay').addEventListener('click', () => setPlaying(!S.playing));
-$('fsFF').addEventListener('click', () => nextSpeed());
+holdButton($('fsFF'), () => { const past = HIST.snaps.length > 1 && HIST.at >= 0 && HIST.at < HIST.snaps.length - 1; if (past && !CHL.active) histRestore(histMonth(HIST.at, 1)); else { if (HIST.at >= 0) { HIST.snaps.length = HIST.at + 1; HIST.at = -1; } runMonth(); } });
 $('fsNor').addEventListener('click', () => startStorm('noreaster'));
 function fsBarUI() {
   const b = $('fsPlay'); b.classList.toggle('on', S.playing);
