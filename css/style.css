@@ -550,4 +550,31 @@ body.fs-lock { overflow: hidden; }
 .wg-dial #dial, #wavePic { margin: 0 auto; }
 .wave-grid .dial-read { text-align: center; }
 .wave-grid .dial-read .big { font-family: var(--body); font-size: var(--t-ui); font-weight: 700; line-height: 1.4; }
-.wave-speed { margin: 2px 0 0; line-height: 1.4; text-align: center; }
+.speed-row .speed-lbl { grid-column: 1; }
+.speed-row .wave-speed { grid-column: 2 / -1; margin: 0; line-height: 1.35; text-align: right; font-family: var(--body); font-weight: 700; font-size: var(--t-ui); color: var(--ink); font-variant-numeric: tabular-nums; }
+.wg-sliders .row > label, .wg-sliders .speed-lbl { text-align: right; }
+.speed-row .wave-speed span { display: block; white-space: nowrap; }
+.speed-row { align-items: start; }
+.speed-row .speed-lbl { padding-top: 1px; }
+/* wave sliders: labels flush left, and Velocity as one line across the whole column (the column is a little wider to make room) */
+.wave-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr); }
+.wg-sliders .row > label, .wg-sliders .speed-lbl { text-align: left; }
+.wg-sliders { grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 10px; }
+.wg-sliders .row:not(.speed-row) { display: contents; }
+.wg-sliders .row > label { white-space: nowrap; }
+.wg-sliders .speed-row { grid-column: 1 / -1; }
+.wg-sliders .speed-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; }
+.wg-sliders .speed-row .speed-lbl { flex: none; padding-top: 0; }
+.wg-sliders .speed-row .wave-speed { flex: 1 1 auto; text-align: left; }
+.wg-sliders .speed-row .wave-speed span { display: inline; }
+@media (max-width: 560px) { .wave-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Velocity is a side note (the model doesn't use it), so it's in the same small gray type as the direction details under the dial */
+.wg-sliders .speed-row, .wg-sliders .speed-row .speed-lbl, .wg-sliders .speed-row .wave-speed { font-family: var(--body); font-size: var(--t-cap); font-weight: 400; color: var(--muted); }
+.wg-sliders .speed-row { margin-top: 2px; }
+/* Velocity sits in the label column, right-aligned with the other labels; its speeds are centered under the sliders */
+.wg-sliders .row > label, .wg-sliders .speed-lbl { text-align: right; }
+.wg-sliders .speed-row { display: contents; }
+.wg-sliders .speed-row .speed-lbl { grid-column: 1; justify-self: end; align-self: baseline; }
+.wg-sliders .speed-row .wave-speed { grid-column: 2 / -1; text-align: center; align-self: baseline; }
+.wg-sliders .speed-line { grid-column: 1 / -1; margin: 2px 0 0; text-align: center; font-family: var(--body); font-size: var(--t-cap); font-weight: 400; color: var(--muted); line-height: 1.4; }
+.wg-sliders .speed-line span { white-space: nowrap; }
