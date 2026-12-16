@@ -514,3 +514,20 @@ body.fs-lock { overflow: hidden; }
 .master mjx-container { margin: 0 !important; }
 .term .tex mjx-container, .master mjx-container { max-width: none; }
 @media (max-width: 560px) { .master { font-size: 14px; padding: 16px 2px; } .term .tex { font-size: 13px; } }
+/* math cards: one full-width column each; title, on/off tag, equation, a two-line description with "more", then live values */
+#termsCore, #termsExtra, .terms { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+.term .desc { margin: 6px 0 0; max-width: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.term .desc.open { display: block; -webkit-line-clamp: unset; }
+.desc-more { align-self: flex-start; border: 0; background: none; padding: 2px 0 0; color: var(--accent); font: 700 var(--t-cap) var(--body); cursor: pointer; }
+.term .live { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.term header { align-items: center; }
+.term-hide { margin-left: auto; border: 1px solid var(--line); background: var(--panel); color: var(--muted); border-radius: 8px; padding: 3px 10px; font: 700 var(--t-cap) var(--body); cursor: pointer; white-space: nowrap; }
+.term-hide:hover { border-color: var(--accent); color: var(--ink); }
+.term.folded > :not(header) { display: none !important; }
+.term.folded { padding-bottom: 10px; }
+/* Added by you sits under Always on, in the same column; the symbol legend stays in view on the right as you scroll */
+@media (min-width: 901px) {
+  .math-top { align-items: stretch; }
+  .math-right { align-self: stretch; align-content: start; }
+  .gloss-card { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+}

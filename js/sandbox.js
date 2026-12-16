@@ -179,7 +179,17 @@ const islandFront = (s, X) => {
 // Below the closure depth waves can't move it, so it just sits there.
 const MSX = 130, MSY = 55;
 const moundThick = (m, h) => Math.min(m.V / (2 * Math.PI * MSX * MSY), 0.75 * h);
-// a breakwater or island stops the shoreline; sand that would pass it is pushed to the neighboring cells instead of vanishing
+// a breakwater, an island or a T-groin's head stops the shoreline: every cell of its stretch is held behind it, and the
+// sand that would pass it is moved to the cells just beyond each end, so it builds out around the structure instead of
+// through it (sand volume is conserved)
+function capSpan(i1, i2, fOf) {
+  i1 = Math.max(0, i1); i2 = Math.min(N - 1, i2); if (i2 < i1) return;
+  let ex = 0;
+  for (let i = i1; i <= i2; i++) { const e = S.yls[i] - fOf(i); if (e > 0) { ex += e; S.yls[i] -= e; } }
+  if (ex <= 0) return;
+  const L = i1 - 1, Rr = i2 + 1;
+  if (L >= 0 && Rr < N) { S.yls[L] += ex / 2; S.yls[Rr] += ex / 2; } else if (L >= 0) S.yls[L] += ex; else if (Rr < N) S.yls[Rr] += ex;
+}
 function capAt(i, f) {
   const e = S.yls[i] - f; if (e <= 0) return;
   S.yls[i] = f;
@@ -275,7 +285,9 @@ function step(dt, w, pre) {
     const a = Math.min(wf, yB), b = s.tip - y1f;
     let b1 = a > 0.5 ? 1 - clamp(b, 0, a) / a : (b > 0 ? 0 : 1);
     let b2 = yB - a > 0.5 ? 1 - clamp(b - a, 0, yB - a) / (yB - a) : 1;
-    if (s.type === 'headland') { b1 = 0; b2 = 0; }              // far too big for sand to get round
+    // a headland reaches far past the surf zone, so it holds back all the sand until the fillet against it gets within
+    // about 20 m of its tip; past that, sand spills round the point like any groin
+    if (s.type === 'headland') { const f = 1 - clamp(b, 0, 20) / 20; b1 = f; b2 = f; }
     Q[gi] *= b1; Q2[gi] *= b2; s.byp = FR[gi] * b1 + (1 - FR[gi]) * b2;
   }
   for (const s of S.structures) {
@@ -338,15 +350,7 @@ function step(dt, w, pre) {
       S.dune[i] -= dec; S.yls[i] -= dec * perM;
     }
   }
-  // constraints
-  for (const s of S.structures) {
-    if (s.type === 'seawall') for (let i = s.i1; i <= s.i2; i++) if (S.yls[i] < s.y) { y2[i] -= (s.y - S.yls[i]) * D1 / D2; S.yls[i] = s.y; }
-    if (s.type === 'island') for (let i = cellOf(s.x - islHX(s)); i <= cellOf(s.x + islHX(s)); i++) capAt(i, islandFront(s, (i + 0.5) * DX) - 3);
-    if (s.type === 'breakwater') {
-      const i1 = Math.max(0, Math.floor(s.x1 / DX)), i2 = Math.min(N - 1, Math.floor(s.x2 / DX));
-      for (let i = i1; i <= i2; i++) capAt(i, s.y - 4);
-    }
-  }
+
   // the river keeps its mouth open: the shoreline across the channel can't build out past the banks
   for (const s of S.structures) if (s.type === 'river') {
     const ch = riverCells(s), cap = S.y0[cellOf(s.x)] + 20; // the mouth can build out a little, but the river flushes anything more
@@ -354,9 +358,30 @@ function step(dt, w, pre) {
   }
   // plan-shape limiter: where a line turns steeper than about 35° (e.g. the sides of a tombolo), sand slumps sideways,
   // conserving volume; not across groins, jetties or river mouths, where real steps belong
-  limitSlope(S.yls, pre.skip); limitSlope(y2, pre.skip);
+  // constraints first; then the smoothing, which must not slide sand back across the ends of a stretch held behind a structure
+  applyCaps(D1, D2, y2);
+  limitSlope(S.yls, capSkip(pre.skip)); limitSlope(y2, pre.skip);
   for (let i = 0; i < N; i++) { if (S.yls[i] < 8) S.yls[i] = 8; if (y2[i] < S.yls[i] + 3) y2[i] = S.yls[i] + 3; }
   S.t += dt;
+}
+function applyCaps(D1, D2, y2) {
+  for (const s of S.structures) {
+    if (s.type === 'seawall') for (let i = s.i1; i <= s.i2; i++) if (S.yls[i] < s.y) { y2[i] -= (s.y - S.yls[i]) * D1 / D2; S.yls[i] = s.y; }
+    if (s.type === 'island') { const hx = islHX(s); capSpan(cellOf(s.x - hx), cellOf(s.x + hx), i => { const f = islandFront(s, (i + 0.5) * DX); return isFinite(f) ? f - 3 : 1e9; }); }
+    if (s.type === 'breakwater') capSpan(Math.floor(s.x1 / DX), Math.floor(s.x2 / DX), () => s.y - 4);
+    const hsp = headSpan(s);                                        // a T-groin's or spur's head is a short breakwater too
+    if (hsp) capSpan(Math.floor(hsp[0] / DX), Math.floor(hsp[1] / DX), () => s.tip - 4);
+  }
+}
+// the faces at both ends of every capped stretch (breakwaters, islands, T-groin and spur heads), added to the usual skips
+function capSkip(base) {
+  const k = base.slice(), mark = (i1, i2) => { i1 = Math.max(0, i1); i2 = Math.min(N - 1, i2); if (i2 < i1) return; if (i1 >= 1) k[i1] = 1; if (i2 + 1 < k.length) k[i2 + 1] = 1; };
+  for (const s of S.structures) {
+    if (s.type === 'island') { const hx = islHX(s); mark(cellOf(s.x - hx), cellOf(s.x + hx)); }
+    if (s.type === 'breakwater') mark(Math.floor(s.x1 / DX), Math.floor(s.x2 / DX));
+    const hsp = headSpan(s); if (hsp) mark(Math.floor(hsp[0] / DX), Math.floor(hsp[1] / DX));
+  }
+  return k;
 }
 function advance(dtReal) {
   const simSpeed = S.storm ? 0.5 / 365 : S.speed; // storms run at 12 hours per second, so you can watch the tide
@@ -1430,7 +1455,7 @@ function showTip(e, p) {
   } else if (mound) {
     tip.innerHTML = `<b>Sand dumped offshore</b> · ${where}<br>${fmtVol(mound.V)} m³ left, ${(mound.h || 0).toFixed(1)} m deep<br>${mound.stuck ? 'Below the closure depth: waves can\'t move it' : 'Waves are pushing it toward the beach'}`;
   } else if (onHead) {
-    tip.innerHTML = `<b>Rocky headland</b> · ${where}<br>Blocks waves from its side, so the beach in its lee is calm, and no sand gets around it. Waves bounce off it, making them bigger on the beach just beside it.`;
+    tip.innerHTML = `<b>Rocky headland</b> · ${where}<br>Blocks waves from its side, so the beach in its lee is calm, and sand only gets around it once the beach has built out to its tip. Waves bounce off it, making them bigger on the beach just beside it.`;
   } else if (onRock) {
     const name = { groin: 'Groin', jetty: 'Jetty', tgroin: 'T-groin', spur: 'Spur', breakwater: 'Breakwater' }[onRock.type];
     tip.innerHTML = `<b>${name}</b> · ${where}` + (isStem(onRock) ? `<br>Sticks out ${Math.max(0, onRock.tip - sh).toFixed(0)} m past the shoreline<br>Sand bypassing it: ${Math.round((onRock.byp ?? 1) * 100)}%` : `<br>${(onRock.y - sh).toFixed(0)} m offshore`) + (onRock.type === 'jetty' ? '<br>Reflects waves onto the beach just updrift' : '');
@@ -1833,7 +1858,7 @@ const TERMS = [
     live: [['Tide height \\(A\\)', 'tideR'], ['Tide now', 'tideNow'], ['Storm peaks at', 'timing']], lock: 'Send a storm' },
   { key: 'coast', c: 'rock', title: 'Waves blocked and focused by the coast', tag: 'from your headlands and jetties',
     tex: String.raw`\begin{gathered}H_b \to K\,H_b\\ K = \underbrace{\left(1-0.8\,S_h\right)}_{\text{blocked}}\;\underbrace{\left(1+0.25\,e^{-d/70\,\mathrm{m}}\right)}_{\text{focused}}\end{gathered}`,
-    text: 'A rocky headland blocks waves coming from its side: in its shadow (\\(S_h \\to 1\\)) the waves are small and the beach is calm, and no sand gets around it (\\(\\mathrm{BYP}=0\\)). Waves that hit a headland or long jetty bounce back and add to the incoming waves, so the beach within about 200 m updrift (distance \\(d\\)) gets bigger waves and erodes faster, as beside the Camp Ellis jetty.',
+    text: 'A rocky headland blocks waves coming from its side: in its shadow (\\(S_h \\to 1\\)) the waves are small and the beach is calm, and no sand gets around it (\\(\\mathrm{BYP}=0\\)) until the beach against it builds out to its tip. Waves that hit a headland or long jetty bounce back and add to the incoming waves, so the beach within about 200 m updrift (distance \\(d\\)) gets bigger waves and erodes faster, as beside the Camp Ellis jetty.',
     live: [['Headlands', 'nhead'], ['Biggest wave boost', 'kmax'], ['Calmest spot', 'kd']], lock: 'Add a headland or a jetty' },
   { key: 'slr', c: 'teal', title: 'Sea-level rise (Bruun rule)', tag: 'from the sea-level slider',
     tex: String.raw`\frac{\partial y_{1,2}}{\partial t} \mathrel{+}= -\frac{W_*}{h_*+B}\,\frac{d\eta}{dt}`,
@@ -1842,6 +1867,7 @@ const TERMS = [
 ];
 const COLVAR = { grass: 'var(--grass)', blue: 'var(--blue)', orange: 'var(--orange)', purple: 'var(--purple)', slate: 'var(--slate)', green: 'var(--green)', amber: 'var(--amber)', teal: 'var(--teal)', navy: '#3a5fa8', rock: '#7a7068', sand: '#b07a2a', money: '#2e7d32' };
 let lastSig = '', firstBuild = true;
+const HIDDEN_TERMS = new Set();   // math cards folded with Hide
 function typeset(els) {
   if (window.MathJax && MathJax.typesetPromise) { MathJax.typesetClear(els); return MathJax.typesetPromise(els).catch(() => {}); }
 }
@@ -1862,11 +1888,12 @@ function refreshTerms(flash) {
     const el = document.createElement('article'); el.className = 'term'; el.id = 'term-' + t.key; el.dataset.key = t.key; el.style.setProperty('--c', COLVAR[t.c]);
     if (on) {
       if (!firstBuild && !t.core && !prev[t.key]) el.classList.add('new');
-      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${t.tag}</span></header><div class="tex">\\[${t.tex}\\]</div><p>${t.text}</p><dl class="live">${t.live.map(([k, id]) => `<div><dt>${k}</dt><dd data-live="${id}">–</dd></div>`).join('')}</dl>`;
+      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${t.tag}</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${t.tex}\\]</div><p class="desc">${t.text}</p><button type="button" class="desc-more" hidden>more ▸</button><dl class="live">${t.live.map(([k, id]) => `<div><dt>${k}</dt><dd data-live="${id}">–</dd></div>`).join('')}</dl>`;
     } else {
       el.classList.add('locked-card');
-      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${ic('lock')} not on yet</span></header><div class="tex">\\[${t.tex}\\]</div><p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
+      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${ic('lock')} not on yet</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${t.tex}\\]</div><p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
     }
+    if (HIDDEN_TERMS.has(t.key)) el.classList.add('folded');
     (t.core ? core : extra).appendChild(el);
     const li = document.createElement('li'); li.style.setProperty('--c', COLVAR[t.c]);
     li.innerHTML = `<i></i><a href="#term-${t.key}">${t.title}</a>`; if (!on) li.title = 'Not on yet';
@@ -1877,9 +1904,32 @@ function refreshTerms(flash) {
   [...extra.querySelectorAll('.term.locked-card')].forEach(el => extra.appendChild(el));
   onList.concat(offList).forEach(li => pExtra.appendChild(li));
   firstBuild = false;
-  typeset([core, extra, document.querySelector('.math-head'), document.querySelector('.glossary')]);
+  const done = typeset([core, extra, document.querySelector('.math-head'), document.querySelector('.glossary')]);
+  checkDescs(); if (done && done.then) done.then(checkDescs);
   updateLive();
 }
+// Hide folds a card down to its title and its on/off tag (HIDDEN_TERMS, above refreshTerms, keeps the choice when the cards are rebuilt)
+document.addEventListener('click', e => {
+  const b = e.target.closest('.term-hide'); if (!b) return;
+  const card = b.closest('.term'), k = card.dataset.key, f = card.classList.toggle('folded');
+  if (f) HIDDEN_TERMS.add(k); else HIDDEN_TERMS.delete(k);
+  b.textContent = f ? 'Show ▸' : 'Hide ▾'; b.setAttribute('aria-expanded', !f);
+  if (!f) checkDescs();
+});
+// each card's description shows two lines; "more" opens the rest (like the beach notes)
+function checkDescs() {
+  requestAnimationFrame(() => document.querySelectorAll('#math .term').forEach(card => {
+    const d = card.querySelector('.desc'), b = card.querySelector('.desc-more'); if (!d || !b) return;
+    if (d.classList.contains('open')) { b.hidden = false; return; }
+    b.hidden = d.scrollHeight <= d.clientHeight + 2;
+  }));
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.desc-more'); if (!b) return;
+  const d = b.previousElementSibling, o = d.classList.toggle('open');
+  b.textContent = o ? 'less ▴' : 'more ▸'; b.setAttribute('aria-expanded', o);
+});
+window.addEventListener('resize', () => checkDescs());
 let masterSrc = '';
 function renderMaster(tex) {
   masterSrc = tex; const el = $('master');
@@ -2082,7 +2132,7 @@ function setMathOpen(open) {
   const btn = $('mathToggle'), body = $('mathBody');
   body.hidden = !open; btn.setAttribute('aria-expanded', open); $('math').classList.toggle('collapsed', !open);
   btn.querySelector('.lbl').textContent = open ? 'Hide the math' : 'Show the math';
-  if (open) { renderMaster(masterSrc); typeset([$('termsCore'), $('termsExtra'), document.querySelector('.glossary')]); }
+  if (open) { renderMaster(masterSrc); const d = typeset([$('termsCore'), $('termsExtra'), document.querySelector('.glossary')]); checkDescs(); if (d && d.then) d.then(checkDescs); }
 }
 $('mathToggle').addEventListener('click', () => setMathOpen($('mathBody').hidden));   // starts collapsed
 
@@ -2418,6 +2468,7 @@ function showTab(id) {
     $(t.getAttribute('aria-controls')).hidden = !on;
   });
   if (id === 'tab-math' && $('mathBody').hidden) $('mathToggle').click();
+  if (id === 'tab-math') checkDescs();
 }
 (function () {
   const tl = document.querySelector('.tabs');

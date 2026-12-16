@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="css/style.css?v=202612152028">
-<script src="js/mathjax-config.js?v=202612152028"></script>
+<link rel="stylesheet" href="css/style.css?v=202612152049">
+<script src="js/mathjax-config.js?v=202612152049"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg-full.js" async></script>
 
 </head>
@@ -206,7 +206,7 @@
       <p>Waves that arrive at an angle drive a current in the surf zone that carries sand along the beach. Where that flow speeds up, the beach loses sand and retreats; where it slows down (behind a groin, in the calm lee of a breakwater) the beach builds out. Sea-level rise shifts the whole profile landward (the Bruun rule).</p>
       <p><b>Refraction and diffraction.</b> The sim computes the wave crests over the whole sea bed by solving the eikonal equation for the wave phase, with the water depth from the two lines and the wave speed from linear wave theory. Crests slow down and bend to face the shore in shallow water (refraction), and wrap around the ends of structures into their shadows (diffraction). The wave angle where they break drives the sand, so salients behind breakwaters and the calm lee of groins come from the waves themselves.</p>
       <p><b>Tides, dunes and overwash.</b> During a storm the sim resolves the tide (Maine's semidiurnal tide, 12.42 hours). Waves run up the beach (Stockdon et al., 2006); when sea level + tide + surge + run-up climbs above the dune toe, the dune is cut back (Larson et al., 2004, with coefficients fit to Camp Ellis). A wide beach lifts the toe, so it shields the dune. Once the dune is gone, waves wash over onto the road and flood houses. Between storms, wind slowly rebuilds dunes on wide beaches.</p>
-      <p><b>Waves blocked and focused.</b> Headlands and long jetties shape the waves that reach the beach. A rocky headland blocks waves arriving from its side, leaving a calm shadow in its lee, and no sand gets around it. Waves that hit a headland or a long jetty bounce back and pile up on top of the incoming waves, so the beach just updrift sees waves up to 25% bigger (as beside the Camp Ellis jetty).</p>
+      <p><b>Waves blocked and focused.</b> Headlands and long jetties shape the waves that reach the beach. A rocky headland blocks waves arriving from its side, leaving a calm shadow in its lee, and no sand gets around it until the beach against it builds out to its tip. Waves that hit a headland or a long jetty bounce back and pile up on top of the incoming waves, so the beach just updrift sees waves up to 25% bigger (as beside the Camp Ellis jetty).</p>
       <p><b>Dune grass.</b> Planted beach grass binds the dune with its roots and traps blowing sand. Its effect grows as the planting fills in: new plantings start at about 30% cover and thicken over three to five years, and at full cover the model makes storm erosion of the beach and dune 40% slower, beach recovery 30% faster, and dune regrowth 50% faster (illustrative values); at 30% cover it does about a third of that. Grass does not change longshore drift, and it stops working where the sea reaches the dune.</p>      <p><b>Shorebirds.</b> Piping plovers and least terns, both endangered in Maine, nest on open, dry sand in front of the dunes from May through August. A nesting area stays safe while there is at least 20&nbsp;m of dry beach in front of the dune, is at risk below that, and is lost below 8&nbsp;m (for example in front of a seawall). A storm during nesting season washes out nests on narrow beaches. At the end of each season, safe areas fledge about 1.44 chicks per pair, Maine's statewide rate in 2025 (Camp Ellis and Pine Point use their own, much lower 2025 rate of about 0.23, and Wells its record 2). A colony needs roughly 1.25 chicks per pair just to hold steady, so colonies above that slowly grow and those below it shrink. Plovers nest in open sand and sparse young grass; only thick, established grass that has built out onto the beach pushes them toward the water.</p>
       <p>The sim solves the shoreline equations with finite differences on 150 cells, each 10&nbsp;m long, taking hundreds of small time steps per second, and recomputes the wave field on a 5&nbsp;m grid (about 42,000 points) four times a second with a fast-sweeping solver.</p>
     </details>
@@ -264,6 +264,8 @@
         </div>
         <h3 class="mgroup-h">Always on <span>the core of every beach</span></h3>
         <div class="terms" id="termsCore"></div>
+        <h3 class="mgroup-h">Added by you <span>switch these on from the beach</span></h3>
+        <div class="terms" id="termsExtra"></div>
       </div>
       <div class="math-right">
       <div class="parts-card">
@@ -300,8 +302,6 @@
         </div>
       </div>
     </div>
-    <h3 class="mgroup-h">Added by you <span>switch these on from the beach</span></h3>
-    <div class="terms" id="termsExtra"></div>
     </div>
   </section>
     </div>
@@ -329,6 +329,6 @@
       </div></span>
   </footer>
 </div>
-<script src="js/sandbox.js?v=202612152028"></script>
+<script src="js/sandbox.js?v=202612152049"></script>
 </body>
 </html>
