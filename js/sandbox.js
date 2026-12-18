@@ -2276,12 +2276,10 @@ function frame(now) {
 
 // ---------- collapsible math section ----------
 function setMathOpen(open) {
-  const btn = $('mathToggle'), body = $('mathBody');
-  body.hidden = !open; btn.setAttribute('aria-expanded', open); $('math').classList.toggle('collapsed', !open);
-  btn.querySelector('.lbl').textContent = open ? 'Hide the math' : 'Show the math';
+  $('mathBody').hidden = !open; $('math').classList.toggle('collapsed', !open);
   if (open) { renderMaster(masterSrc); const d = typeset([$('termsCore'), $('termsExtra'), document.querySelector('.glossary')]); checkDescs(); if (d && d.then) d.then(checkDescs); }
 }
-$('mathToggle').addEventListener('click', () => setMathOpen($('mathBody').hidden));   // starts collapsed
+// the math body opens the first time the tab is shown
 
 
 // ---------- Simple / Explorer ----------
@@ -2614,7 +2612,7 @@ function showTab(id) {
     const on = t.id === id; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1;
     $(t.getAttribute('aria-controls')).hidden = !on;
   });
-  if (id === 'tab-math' && $('mathBody').hidden) $('mathToggle').click();
+  if (id === 'tab-math' && $('mathBody').hidden) setMathOpen(true);
   if (id === 'tab-math') checkDescs();
 }
 (function () {
