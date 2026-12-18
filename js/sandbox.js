@@ -1978,7 +1978,7 @@ function filterGloss(a) {
   let hid = 0;
   document.querySelectorAll('.glossary [data-t]').forEach(el => {
     const on = GLOSS_ALL || el.dataset.t.split(' ').some(k => a[k]);
-    el.hidden = !on; if (!on && el.tagName !== 'DD') hid++;
+    el.hidden = !on; if (!on && el.tagName === 'DT') hid++;
   });
   const b = $('glossAll'); if (b) { b.textContent = GLOSS_ALL ? 'Only what\u2019s on' : (hid ? `Show all (${hid} more)` : 'Show all'); b.setAttribute('aria-pressed', GLOSS_ALL); }
 }
