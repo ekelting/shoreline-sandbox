@@ -668,7 +668,7 @@ function draw(time) {
   for (let X = 0; X <= XL; X += 5) ctx.lineTo(px(X), py(shoreAt(X)));
   ctx.lineTo(CW, CH); ctx.closePath(); ctx.clip();
   // dune + road + houses
-  // the dune runs from the houses up to its toe; storms cut its face back (x_d = S.dune)
+  // the dune runs from the houses up to its toe; storms cut its face back (y_d = S.dune)
   const duneFace = X => DUNE_TOE - S.dune[cellOf(X)];
   ctx.fillStyle = '#e2c88e'; ctx.fillRect(0, py(DUNE_TOE), CW, (DUNE_TOE - 40) * sy);   // bare sand where the dune was cut away
   ctx.beginPath(); ctx.moveTo(0, py(40));
@@ -1805,30 +1805,30 @@ function activeSet() {
   };
 }
 const SYM = {
-  x: 'distance along the beach', t: 'time', y: 'distance out from the road', y_1: 'the shoreline (line 1)', y_2: 'the offshore line (line 2)', 'y_{1,2}': 'either line',
-  y_B: 'width of the surf zone', y_G: 'how far a groin reaches past the shoreline', y_w: 'where a seawall stands',
-  h: 'water depth', h_1: 'water depth at line 2', 'h_*': 'closure depth: the deepest the waves move sand', h_b: 'water depth where the waves break', B: 'berm height: the beach top above sea level',
-  D: 'height of the whole moving profile, h* + B', D_1: 'profile height line 1 carries, B + h₁', D_2: 'profile height line 2 carries, h* − h₁',
-  Q: 'sand moving along the beach (m³/yr)', Q_1: 'sand moving along line 1 (m³/yr)', Q_2: 'sand moving along line 2 (m³/yr)', Q_i: 'sand moving along line i (m³/yr)', Q_0: 'a typical drift rate', Q_r: 'sand a river brings each year',
+  x: 'distance along the beach', t: 'time', y: 'distance out from the road', y_1: 'the shoreline (line 1)', y_2: 'the offshore line (line 2)', 'y_1,2': 'both lines: the shoreline y₁ and the offshore line y₂',
+  y_B: 'width of the surf zone', ell_g: 'groin length past the shoreline', y_w: 'where a seawall stands',
+  h: 'water depth', h_2: 'water depth at line 2', 'h_*': 'closure depth: the deepest the waves move sand', h_b: 'water depth where the waves break', B: 'berm height: the beach top above sea level',
+  D: 'height of the whole moving profile, h* + B', D_1: 'profile height line 1 carries, B + h₂', D_2: 'profile height line 2 carries, h* − h₂',
+  Q: 'sand moving along the beach (m³/yr)', Q_1: 'sand moving along line 1 (m³/yr)', Q_2: 'sand moving along line 2 (m³/yr)', Q_i: 'sand moving along line i (m³/yr)', 'Q_\\max': 'the most sand waves can move along the beach (at 45°)', Q_r: 'sand a river brings each year',
   q: 'sand added per meter of beach per year', q_y: 'sand moving between the two lines',
-  W_eq: 'the gap the two lines settle toward', W_0: 'gap between the lines in calm weather', "W'": 'how much storms widen the gap', 'W_*': 'width of profile that moves with sea level',
+  'Δy_eq': 'the gap the two lines settle toward', 'Δy_c': 'gap between the lines in calm weather', "Δy'": 'how much storms widen the gap', 'Δy': 'gap between the two lines, y₂ − y₁', 'W_*': 'width of profile that moves with sea level',
   f_1: "line 1's share of the surf zone", f_2: "line 2's share of the surf zone", f_i: "line i's share of the surf zone",
   phi_i: 'local tilt of line i', phi: 'local tilt of the shoreline', a_1: 'longshore drift rate constant', a_2: 'rate constant for drift driven by changing wave height',
-  K: 'how fast the two lines swap sand', K_v: 'that rate with dune grass', A: 'beach-profile shape factor, from grain size', A_T: 'tide amplitude',
+  K: 'how fast the two lines swap sand', K_v: 'that rate with dune grass', A: 'beach-profile shape factor, from grain size', alpha: 'tide amplitude (half the tidal range)',
   H_0: 'offshore wave height', H_b: 'wave height where waves break', T: 'wave period', theta_0: 'offshore wave angle', theta_b: 'wave angle where waves break',
-  L_0: 'offshore (deep-water) wavelength', C_g: 'speed of wave energy at breaking', g: 'gravity, 9.81 m/s²',
+  L_0: 'offshore (deep-water) wavelength', 'C_g,b': 'group speed (speed of wave energy) where the waves break', g: 'gravity, 9.81 m/s²',
   psi: 'wave phase (crests are lines of equal phase)', k: 'wave number', omega: 'angular frequency', n: 'crest count (0, 1, 2, …)',
-  K_d: 'how much a wave shrinks in a shadow', K_c: 'wave-height factor near the coast', S_h: 'how sheltered a spot is (0 open, 1 fully)', d_h: 'distance to a headland or long jetty',
-  eta: 'mean sea level', eta_T: 'the tide', S: 'storm surge', t_HW: 'time of high water', R_2: 'wave run-up', TWL: 'total water level: sea level + tide + surge + run-up',
-  beta_f: 'slope of the beach face', x_d: 'how far the dune is cut back', z_t: 'height of the dune toe', z_c: 'height of the dune crest', C_s: 'dune erosion rate constant',
+  K_d: 'how much a wave shrinks in a shadow', K_c: 'wave-height factor near the coast', f_s: 'share of the waves a headland blocks (0 open, 1 fully)', d_h: 'distance to a headland or long jetty',
+  eta: 'mean sea level', 'eta_\\text{tide}': 'the tide', S: 'storm surge', t_HW: 'time of high water', 'R_2\\%': 'wave run-up exceeded by only 2% of waves', TWL: 'total water level: sea level + tide + surge + run-up',
+  beta_f: 'slope of the beach face', y_d: 'how far the dune is cut back', z_t: 'height of the dune toe', z_c: 'height of the dune crest', C_s: 'dune erosion rate constant',
   BYP_i: "share of line i's drift that gets past a groin", BYP_1: "share of line 1's drift that gets past a groin", BYP_2: "share of line 2's drift that gets past a groin", w: 'part of the surf zone inside line 2', x_g: 'where a groin stands',
-  c: 'dune grass cover (0 to 1)', t_g: 'how long the grass has grown', beta: 'how much grass slows erosion', gamma: 'how much grass speeds recovery', m_d: 'grass factor on dune cutting', m_r: 'grass factor on dune regrowth',
+  c: 'dune grass cover (0 to 1)', t_g: 'how long the grass has grown', m_d: 'grass factor on dune cutting', m_r: 'grass factor on dune regrowth',
   V: 'volume of a sand fill', sigma: 'how widely a fill is spread', x_n: 'middle of a sand fill', t_n: 'when a fill was placed', x_r: 'where a river mouth is',
-  delta: 'puts it all at one spot or moment', u: 'how fast dumped sand creeps ashore', varepsilon: 'how fast shoreline bumps smooth out', ell: 'distance offshore'
+  delta: 'puts it all at one spot or moment', u: 'how fast dumped sand creeps ashore', varepsilon: 'how fast shoreline bumps smooth out'
 };
 // wrap each symbol in a TeX string in \class{gs-N}{…} so the page can explain it on hover or tap
 const GS_KEYS = [], GS_ID = {};
-const GREEK = new Set(['theta', 'phi', 'psi', 'omega', 'eta', 'varepsilon', 'sigma', 'delta', 'beta', 'gamma', 'ell']);
+const GREEK = new Set(['theta', 'phi', 'psi', 'omega', 'eta', 'varepsilon', 'sigma', 'delta', 'beta', 'ell', 'alpha']);
 const SKIPARG = new Set(['text', 'begin', 'end', 'color', 'mathrm', 'operatorname', 'class', 'hspace']);
 function gsWrap(key, tex) {
   if (!SYM[key]) return tex;
@@ -1854,10 +1854,14 @@ function tagTeX(src) {
         const [k, sb] = sub(j + 5); out += gsWrap('BYP' + (sb ? '_' + sb : ''), src.slice(i, k)); i = k; continue;
       }
       if (SKIPARG.has(name) && src[j] === '{') { let k = group(j); if (name === 'class' && src[k] === '{') k = group(k); out += src.slice(i, k); i = k; continue; }
+      if (name === 'Delta' && /^\s*y/.test(src.slice(j, j + 3))) {   // the gap between the lines, Δy with its subscript or prime
+        const jy = src.indexOf('y', j); let [k, sb] = sub(jy + 1); let key = 'Δy' + (sb ? '_' + sb : ''); if (src[k] === "'") { key += "'"; k++; }
+        out += gsWrap(key, src.slice(i, k)); i = k; continue;
+      }
       if (GREEK.has(name)) { const [k, sb] = sub(j); const key = name + (sb ? '_' + sb : ''); out += gsWrap(SYM[key] ? key : name, src.slice(i, k)); i = k; continue; }
       out += src.slice(i, j); i = j; continue;
     }
-    if (/[A-Za-z]/.test(ch) && !/[A-Za-z]/.test(src[i - 1] || '')) {
+    if (/[A-Za-z]/.test(ch) && (!/[A-Za-z]/.test(src[i - 1] || '') || (src[i - 1] === 'd' && src[i - 2] === '{'))) {   // also the y in {dy_d}
       if (src.startsWith('TWL', i)) { out += gsWrap('TWL', 'TWL'); i += 3; continue; }
       let [k, sb] = sub(i + 1); let key = ch + (sb ? '_' + sb.replace(/\s/g, '').replace(/^\{|\}$/g, '') : '');
       if (src[k] === "'") { key += "'"; k++; }
@@ -1884,14 +1888,14 @@ function masterTeX(a) {
   const slr = a.slr ? col(HX.teal, String.raw`-\,\frac{W_*}{D}\frac{d\eta}{dt}`) : '';
   let q = String.raw`a_1 \sin 2(\theta_b-\phi_i)`;
   if (a.breakwater || a.coast) q += col(HX.purple, String.raw`-a_2\cos(\theta_b-\phi_i)\frac{\partial H_b}{\partial x}`);
-  const surge = (a.storm ? col(HX.amber, '+\\,S') : '') + (a.tide ? col(HX.navy, '+\\,\\eta_T') : '');
+  const surge = (a.storm ? col(HX.amber, '+\\,S') : '') + (a.tide ? col(HX.navy, '+\\,\\eta_{\\text{tide}}') : '');
   const lines = [
     String.raw`\frac{\partial y_1}{\partial t} &= -\frac{1}{D_1}\frac{\partial Q_1}{\partial x} + \frac{q_y}{D_1}` + src + slr,
     String.raw`\frac{\partial y_2}{\partial t} &= -\frac{1}{D_2}\frac{\partial Q_2}{\partial x} - \frac{q_y}{D_2}` + slr,
-    String.raw`Q_i &= f_i\left(H_b^2 C_g\right)_b\left[${q}\right]`,
-    String.raw`q_y &= ${a.grass ? col(HX.grass, 'K_v') : 'K'}\left(y_2-y_1-W_{eq}\right),\quad W_{eq} = W_0 + W'\,\frac{0.068H_b${surge}}{B+1.28H_b}`,
+    String.raw`Q_i &= f_i\,H_b^2 C_{g,b}\left[${q}\right]`,
+    String.raw`q_y &= ${a.grass ? col(HX.grass, 'K_v') : 'K'}\left(\Delta y-\Delta y_{eq}\right),\quad \Delta y_{eq} = \Delta y_c + \Delta y'\,\frac{0.068H_b${surge}}{B+1.28H_b}`,
     String.raw`\left|\nabla\psi\right| &= k(h),\quad \theta_b = \angle\nabla\psi\ \text{at the breakers}`,
-    String.raw`\frac{dx_d}{dt} &= ${a.grass ? col(HX.grass, 'm_d') : ''}\frac{4C_s}{T(z_c-z_t)}\left(TWL-z_t\right)_+^2,\quad TWL = \eta${a.tide ? col(HX.navy, '+\\eta_T') : ''}${a.storm ? col(HX.amber, '+S') : ''}+R_2`
+    String.raw`\frac{dy_d}{dt} &= ${a.grass ? col(HX.grass, 'm_d') : ''}\frac{4C_s}{T(z_c-z_t)}\left(TWL-z_t\right)_+^2,\quad TWL = \eta${a.tide ? col(HX.navy, '+\\eta_{\\text{tide}}') : ''}${a.storm ? col(HX.amber, '+S') : ''}+R_{2\%}`
   ];
   const bc = [];
   if (a.groin) bc.push(col(HX.orange, String.raw`Q_i(x_g) = \mathrm{BYP}_i\,Q_i`));
@@ -1903,34 +1907,34 @@ function masterTeX(a) {
 const TERMS = [
   { key: 'budget', core: true, c: 'blue', title: 'Sand budget: two lines', tag: '✓ always on',
     tex: String.raw`\begin{gathered}\frac{\partial y_1}{\partial t} = -\frac{1}{D_1}\frac{\partial Q_1}{\partial x} + \frac{q_y}{D_1}\\ \frac{\partial y_2}{\partial t} = -\frac{1}{D_2}\frac{\partial Q_2}{\partial x} - \frac{q_y}{D_2}\end{gathered}`,
-    text: 'The model follows two lines along the beach (Bakker, 1968): the shoreline \\(y_1\\) and an offshore depth contour \\(y_2\\) (the dotted line in the sea). Each is a row of buckets: where more sand leaves a stretch than arrives, the line moves back. \\(D_1 = B + h_1\\) is the part of the profile that moves with the shoreline and \\(D_2 = h_* - h_1\\) the part below it. \\(q_y\\) moves sand between the lines.',
-    live: [['\\(h_1\\)', 'h1'], ['\\(D_1,\\ D_2\\)', 'D12'], ['Beach length', 'len']] },
+    text: 'The model follows two lines along the beach (Bakker, 1968): the shoreline \\(y_1\\) and an offshore depth contour \\(y_2\\) (the dotted line in the sea). Each is a row of buckets: where more sand leaves a stretch than arrives, the line moves back. \\(D_1 = B + h_2\\) is the part of the profile that moves with the shoreline and \\(D_2 = h_* - h_2\\) the part below it. \\(q_y\\) moves sand between the lines.',
+    live: [['\\(h_2\\)', 'h1'], ['\\(D_1,\\ D_2\\)', 'D12'], ['Beach length', 'len']] },
   { key: 'drift', core: true, c: 'blue', title: 'Longshore drift', tag: '✓ always on',
-    tex: String.raw`\begin{gathered}Q_i = f_i\left(H_b^2C_g\right)_b\,a_1\sin 2(\theta_b-\phi_i)\\ f_1 = \min\!\left(1,\ \frac{y_2-y_1}{y_B}\right),\quad f_2 = 1-f_1\end{gathered}`,
+    tex: String.raw`\begin{gathered}Q_i = f_i\,H_b^2C_{g,b}\,a_1\sin 2(\theta_b-\phi_i)\\ f_1 = \min\!\left(1,\ \frac{y_2-y_1}{y_B}\right),\quad\SB f_2 = 1-f_1\end{gathered}`,
     text: 'Waves that hit the beach at an angle push sand along it, fastest at 45° and not at all when they arrive straight on. The surf zone (width \\(y_B\\)) is shared: the part inside line 2 carries line 1\'s sand, the part beyond carries line 2\'s. In storms the surf zone widens and more sand moves along the outer line. \\(\\phi_i\\) is each line\'s own tilt, so a line that turns to face the waves slows its own drift.',
     live: [['Drift mid-beach', 'Qmid'], ['Share on line 1', 'fshare'], ['\\(a_1\\)', 'a1']] },
   { key: 'waves', core: true, c: 'blue', title: 'Waves: refraction and diffraction', tag: '✓ always on',
-    tex: String.raw`\begin{gathered}H_b = 0.39\,g^{1/5}\left(T H_0^2\right)^{2/5}\\ \left|\nabla\psi\right| = k,\qquad \omega^2 = gk\tanh kh\\ \text{crests: } \psi = 2\pi n + \omega t\end{gathered}`,
+    tex: String.raw`\begin{gathered}H_b = 0.39\,g^{1/5}\left(T H_0^2\right)^{2/5}\\ \left|\nabla\psi\right| = k,\qquad \omega^2 = g k\tanh k h\\ \text{crests: } \psi = 2\pi n + \omega t\end{gathered}`,
     text: 'Offshore waves of height \\(H_0\\) grow as the water shallows and break at height \\(H_b\\). The sim tracks the wave phase \\(\\psi\\) over the whole sea bed. Waves slow down in shallow water, so crests bend to face the depth contours (refraction), and they wrap around the ends of groins, jetties, breakwaters, and headlands into their shadows (diffraction). The wave angle at the breakers, \\(\\theta_b\\), drives the drift.',
     live: [['\\(H_0\\)', 'H0'], ['\\(H_b\\)', 'Hb'], ['\\(\\theta_0 \\to \\theta_b\\)', 'ang'], ['\\(\\theta_b\\) along the beach', 'thRange'], ['Surf zone', 'yB']] },
   { key: 'cross', core: true, c: 'blue', title: 'Beach breathing (cross-shore)', tag: '✓ always on',
-    tex: String.raw`\begin{gathered}q_y = K\,(y_2-y_1-W_{eq})\\ W_{eq} = W_0 + W'\,\frac{0.068H_b+S}{B+1.28H_b}\end{gathered}`,
-    text: 'Big waves pull sand off the beach (line 1) out to line 2, where it builds a bar; calm waves bring it back. The lines move apart or together until their distance reaches \\(W_{eq}\\): fast in storms (days, about 150 per year) and slowly afterward (weeks, about 8 per year). \\(W_0\\) is the calm distance from the Dean profile. This is why beaches are narrower in winter.',
-    live: [['\\(W_{eq}\\) now', 'yeq'], ['\\(y_2-y_1\\) now', 'yc']] },
+    tex: String.raw`\begin{gathered}q_y = K\,(\Delta y-\Delta y_{eq}),\quad \Delta y = y_2-y_1\\ \Delta y_{eq} = \Delta y_c + \Delta y'\,\frac{0.068H_b+S}{B+1.28H_b}\end{gathered}`,
+    text: 'Big waves pull sand off the beach (line 1) out to line 2, where it builds a bar; calm waves bring it back. The lines move apart or together until their distance reaches \\(\\Delta y_{eq}\\): fast in storms (days, about 150 per year) and slowly afterward (weeks, about 8 per year). \\(\\Delta y_c\\) is the calm distance from the Dean profile. This is why beaches are narrower in winter.',
+    live: [['\\(\\Delta y_{eq}\\) now', 'yeq'], ['\\(\\Delta y = y_2-y_1\\) now', 'yc']] },
   { key: 'dune', core: true, c: 'blue', title: 'Dunes and wave run-up', tag: '✓ always on',
-    tex: String.raw`\begin{gathered}TWL = \eta + \eta_T + S + R_2\\ R_2 \approx 1.1\sqrt{H_0L_0}\,\big(0.35\,\beta_f\;+\\ \tfrac12\sqrt{0.563\,\beta_f^2+0.004}\,\big)\\ \frac{dx_d}{dt} = \frac{4C_s\left(TWL-z_t\right)_+^2}{T\,(z_c-z_t)}\end{gathered}`,
-    text: 'Waves run up the beach past the waterline (\\(R_2\\), Stockdon et al. 2006). When the total water level climbs above the dune toe \\(z_t\\), waves bite into the dune (Larson et al. 2004; \\(C_s\\) fit to Camp Ellis). A wide beach lifts the toe higher, so it protects the dune. Once the dune is gone, waves wash over onto the road and houses. Between storms, wind slowly rebuilds the dune.',
-    live: [['Run-up \\(R_2\\)', 'R2'], ['Water level now', 'twl'], ['Most dune lost', 'duneMax'], ['Dune gone along', 'overLen']] },
+    tex: String.raw`\begin{gathered}TWL = \eta + \eta_{\text{tide}} + S + R_{2\%}\\ R_{2\%} \approx 1.1\sqrt{H_0L_0}\,\big(0.35\,\beta_f\;+\SBI \tfrac12\sqrt{0.563\,\beta_f^2+0.004}\,\big)\\ \frac{dy_d}{dt} = \frac{4C_s\left(TWL-z_t\right)_+^2}{T\,(z_c-z_t)}\end{gathered}`,
+    text: 'Waves run up the beach past the waterline; \\(R_{2\\%}\\) is the height only 2% of waves run past (Stockdon et al. 2006). When the total water level climbs above the dune toe \\(z_t\\), waves bite into the dune (Larson et al. 2004; \\(C_s\\) fit to Camp Ellis). A wide beach lifts the toe higher, so it protects the dune. Once the dune is gone, waves wash over onto the road and houses. Between storms, wind slowly rebuilds the dune.',
+    live: [['Run-up \\(R_{2\\%}\\)', 'R2'], ['Water level now', 'twl'], ['Most dune lost', 'duneMax'], ['Dune gone along', 'overLen']] },
   { key: 'smooth', core: true, c: 'blue', title: 'Why bumps spread out', tag: 'the big idea',
-    tex: String.raw`\frac{\partial y}{\partial t} \approx \varepsilon\,\frac{\partial^2 y}{\partial x^2},\qquad \varepsilon = \frac{2Q_0}{D}`,
+    tex: String.raw`\frac{\partial y}{\partial t} \approx \varepsilon\,\frac{\partial^2 y}{\partial x^2},\qquad \varepsilon = \frac{2Q_{\max}}{D}`,
     text: 'For small angles the drift equation turns into the heat equation (Pelnard-Considère, 1956). A bump of sand spreads out along the shore the way heat spreads along a metal bar.',
     live: [['\\(\\varepsilon\\)', 'eps'], ['A 500 m bump spreads in', 'tspread']] },
   { key: 'groin', c: 'orange', title: 'Groins, spurs, and jetties', tag: 'from your structures',
-    tex: String.raw`\begin{gathered}Q_i(x_g) = \mathrm{BYP}_i\,Q_i,\qquad y_B = \left(\frac{h_b}{A}\right)^{3/2}\\ \mathrm{BYP}_1 = 1-\frac{\min(y_G,\,w)}{w}\\ \mathrm{BYP}_2 = 1-\frac{(y_G-w)_+}{y_B-w}\end{gathered}`,
-    text: 'A groin blocks the part of the surf zone it reaches, so sand piles up on the updrift side and the downdrift side starves. \\(y_G\\) is how far it sticks out past the shoreline, \\(y_B\\) is the surf-zone width and \\(w\\) the part of it inside line 2. A short groin blocks only line 1; a long one blocks both lines. Once the beach reaches the tip, sand bypasses. Waves are also calmer in its lee (Bakker, 1968). Long jetties and headlands reflect waves too, making them up to 25% bigger just updrift. A headland is a giant natural groin: \\(\\mathrm{BYP}=0\\).',
+    tex: String.raw`\begin{gathered}Q_i(x_g) = \mathrm{BYP}_i\,Q_i,\qquad y_B = \left(\frac{h_b}{A}\right)^{3/2}\\ \mathrm{BYP}_1 = 1-\frac{\min(\ell_g,\,w)}{w}\\ \mathrm{BYP}_2 = 1-\frac{(\ell_g-w)_+}{y_B-w}\end{gathered}`,
+    text: 'A groin blocks the part of the surf zone it reaches, so sand piles up on the updrift side and the downdrift side starves. \\(\\ell_g\\) is how far it sticks out past the shoreline, \\(y_B\\) is the surf-zone width and \\(w\\) the part of it inside line 2. A short groin blocks only line 1; a long one blocks both lines. Once the beach reaches the tip, sand bypasses. Waves are also calmer in its lee (Bakker, 1968). Long jetties and headlands reflect waves too, making them up to 25% bigger just updrift. A headland is a giant natural groin: \\(\\mathrm{BYP}=0\\).',
     live: [['Bypassing', 'byp']], lock: 'Add a groin, spur, jetty, or headland' },
   { key: 'breakwater', c: 'purple', title: 'Breakwater and island shadow', tag: 'from your structures',
-    tex: String.raw`\begin{gathered}Q = \left(H_b^2C_g\right)_b\big[a_1\sin2(\theta_b-\phi)\\ \qquad -\,a_2\cos(\theta_b-\phi)\,\frac{\partial H_b}{\partial x}\big]\\ H_b \to K_d\,H_b\ \text{(in its shadow)}\end{gathered}`,
+    tex: String.raw`\begin{gathered}Q = H_b^2C_{g,b}\big[a_1\sin2(\theta_b-\phi)\SBI -\,a_2\cos(\theta_b-\phi)\,\frac{\partial H_b}{\partial x}\big]\\ H_b \to K_d\,H_b\ \text{(in its shadow)}\end{gathered}`,
     text: 'Behind a breakwater the waves are smaller (\\(K_d \\lt 1\\)) because they only reach it by bending around the ends (diffraction). Sand flows from where waves are big to where they are small, building a bulge called a salient. If it reaches the breakwater it becomes a tombolo.',
     live: [['Smallest \\(K_d\\) on shore', 'kd'], ['Shape', 'salient']], lock: 'Add a breakwater, T-groin, spur, or island' },
   { key: 'seawall', c: 'slate', title: 'Seawall', tag: 'from your structures',
@@ -1938,7 +1942,7 @@ const TERMS = [
     text: 'A seawall stops the shoreline from moving landward, but it does not stop sand from leaving. The beach in front narrows and can disappear. This is called coastal squeeze.',
     live: [['Wall with no dry beach', 'wallbare']], lock: 'Add a seawall' },
   { key: 'grass', c: 'grass', title: 'Dune grass', tag: 'from your planting',
-    tex: String.raw`\begin{gathered}c(t) = 0.3 + 0.7\left(1 - e^{-t_g/2\,\mathrm{yr}}\right)\ \text{(cover)}\\ K_v = (1-\beta c)\,K \ \text{(erosion)},\quad K_v = (1+\gamma c)\,K \ \text{(recovery)}\\ m_d = 1 - 0.4\,c\ \text{(dune cut)},\quad m_r = 1 + 0.5\,c\ \text{(dune regrowth)}\\ \beta = 0.4,\quad \gamma = 0.3\\ \text{foredune: } \frac{dx_d}{dt} = -1.5\ \mathrm{m/yr}\ \text{under the grass}\end{gathered}`,
+    tex: String.raw`\begin{gathered}c(t) = 0.3 + 0.7\left(1 - e^{-t_g/2\,\mathrm{yr}}\right)\ \text{(cover)}\\ K_v = (1-0.4\,c)\,K \ \text{(erosion)},\quad\SB K_v = (1+0.3\,c)\,K \ \text{(recovery)}\\ m_d = 1 - 0.4\,c\ \text{(dune cut)},\quad\SB m_r = 1 + 0.5\,c\ \text{(dune regrowth)}\\ \text{foredune: } \frac{dy_d}{dt} = -1.5\ \mathrm{m/yr}\ \SB\text{under the grass}\end{gathered}`,
     text: 'Beach grass roots bind the dune and its stems trap blowing sand. On planted stretches, storms pull sand off the beach and cut the dune more slowly, and both rebuild faster afterward. New plantings are sparse (about 30% cover) and fill in over three to five years, and the protection grows with the cover: a new planting slows storm erosion about 12%, a mature one 40%. The grass spreads about 2 m a year along the beach and 1.5 m a year toward the water while the dry beach is wide, and the sand it traps builds a new foredune under it (up to 25 m out). Plovers still nest in sparse young grass and along its edge; only thick, established grass pushes them seaward. Grass does not stop sand drifting along the shore, and it dies where the sea reaches the dune.',
     live: [['Planted', 'grassLen'], ['Cover', 'grassCover'], ['Still growing', 'grassOk'], ['New foredune', 'grassSpread']], lock: 'Plant dune grass' },
   { key: 'river', c: 'green', title: 'River sand supply', tag: 'from your rivers',
@@ -1950,16 +1954,16 @@ const TERMS = [
     text: 'Trucks or dredges add a volume \\(V\\) of sand in one go. The bump then spreads along the shore (the heat equation again), feeding the neighbors and slowly flattening out. Sand dumped offshore forms a mound that shallows the water (so waves refract over it) and is pushed shoreward at a speed \\(u \\approx 150\\,H_b\\,(1 - h/h_*)\\) m/yr until it joins line 2; below the closure depth \\(h_*\\) it never moves.',
     live: [['Fills', 'nfill'], ['Total added', 'vfill']], lock: 'Add sand' },
   { key: 'storm', c: 'amber', title: 'Storm surge', tag: 'from your storms',
-    tex: String.raw`W_{eq} = W_0 + W'\,\frac{0.068H_b + S}{B+1.28H_b}`,
+    tex: String.raw`\Delta y_{eq} = \Delta y_c + \Delta y'\,\frac{0.068H_b + S}{B+1.28H_b}`,
     text: 'During a storm the water rises by the surge \\(S\\) and the waves are huge, so the two lines want to be much further apart: sand races from the beach out to line 2 for a few days, building a bar, then slowly comes back.',
     live: [['Surge \\(S\\)', 'surge'], ['Storms so far', 'nstorm']], lock: 'Send a storm' },
   { key: 'tide', c: 'navy', title: 'Tides and storm timing', tag: 'from your storms',
-    tex: String.raw`\eta_T(t) = A_T\cos\frac{2\pi\,(t-t_{HW})}{12.42\ \mathrm{h}}`,
+    tex: String.raw`\eta_{\text{tide}}(t) = \alpha\cos\frac{2\pi\,(t-t_{HW})}{12.42\ \mathrm{h}}`,
     text: 'Maine\'s tides rise and fall about 2.6 m twice a day. During a storm the sim follows the tide hour by hour: the same surge on top of high tide reaches meters further up the beach than at low tide, so a storm that peaks at high tide cuts the dune much harder. Between storms the tide averages out.',
-    live: [['Tide amplitude \\(A_T\\)', 'tideR'], ['Tide now', 'tideNow'], ['Storm peaks at', 'timing']], lock: 'Send a storm' },
+    live: [['Tide amplitude \\(\\alpha\\)', 'tideR'], ['Tide now', 'tideNow'], ['Storm peaks at', 'timing']], lock: 'Send a storm' },
   { key: 'coast', c: 'rock', title: 'Waves blocked and focused by the coast', tag: 'from your headlands and jetties',
-    tex: String.raw`\begin{gathered}H_b \to K_c\,H_b\\ K_c = \underbrace{\left(1-0.8\,S_h\right)}_{\text{blocked}}\;\underbrace{\left(1+0.25\,e^{-d_h/70\,\mathrm{m}}\right)}_{\text{focused}}\end{gathered}`,
-    text: 'A rocky headland blocks waves coming from its side: in its shadow (\\(S_h \\to 1\\)) the waves are small and the beach is calm, and no sand gets around it (\\(\\mathrm{BYP}=0\\)) until the beach against it builds out to its tip. Waves that hit a headland or long jetty bounce back and add to the incoming waves, so the beach within about 200 m updrift (distance \\(d_h\\)) gets bigger waves and erodes faster, as beside the Camp Ellis jetty.',
+    tex: String.raw`\begin{gathered}H_b \to K_c\,H_b\\ K_c = \underbrace{\left(1-0.8\,f_s\right)}_{\text{blocked}}\;\underbrace{\left(1+0.25\,e^{-d_h/70\,\mathrm{m}}\right)}_{\text{focused}}\end{gathered}`,
+    text: 'A rocky headland blocks waves coming from its side: in its shadow (\\(f_s \\to 1\\)) the waves are small and the beach is calm, and no sand gets around it (\\(\\mathrm{BYP}=0\\)) until the beach against it builds out to its tip. Waves that hit a headland or long jetty bounce back and add to the incoming waves, so the beach within about 200 m updrift (distance \\(d_h\\)) gets bigger waves and erodes faster, as beside the Camp Ellis jetty.',
     live: [['Headlands', 'nhead'], ['Biggest wave boost', 'kmax'], ['Calmest spot', 'kd']], lock: 'Add a headland or a jetty' },
   { key: 'slr', c: 'teal', title: 'Sea-level rise (Bruun rule)', tag: 'from the sea-level slider',
     tex: String.raw`\frac{\partial y_{1,2}}{\partial t} \mathrel{+}= -\frac{W_*}{h_*+B}\,\frac{d\eta}{dt}`,
@@ -2000,10 +2004,10 @@ function refreshTerms(flash) {
     const el = document.createElement('article'); el.className = 'term'; el.id = 'term-' + t.key; el.dataset.key = t.key; el.style.setProperty('--c', COLVAR[t.c]);
     if (on) {
       if (!firstBuild && !t.core && !prev[t.key]) el.classList.add('new');
-      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${t.tag}</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${tagTeX(t.tex)}\\]</div><p class="desc">${tagInline(t.text)}</p><button type="button" class="desc-more" hidden>more ▸</button><dl class="live">${t.live.map(([k, id]) => `<div><dt>${k}</dt><dd data-live="${id}">–</dd></div>`).join('')}</dl>`;
+      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${t.tag}</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header>${texBlock(t.tex)}<p class="desc">${tagInline(t.text)}</p><button type="button" class="desc-more" hidden>more ▸</button><dl class="live">${t.live.map(([k, id]) => `<div><dt>${k}</dt><dd data-live="${id}">–</dd></div>`).join('')}</dl>`;
     } else {
       el.classList.add('locked-card');
-      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${ic('lock')} not on yet</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header><div class="tex">\\[${tagTeX(t.tex)}\\]</div><p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
+      el.innerHTML = `<header><h3>${t.title}</h3><span class="tag">${ic('lock')} not on yet</span><button type="button" class="term-hide" aria-expanded="${!HIDDEN_TERMS.has(t.key)}">${HIDDEN_TERMS.has(t.key) ? 'Show ▸' : 'Hide ▾'}</button></header>${texBlock(t.tex)}<p class="lock"><b>${t.lock}</b> to switch this on.</p>`;
     }
     if (HIDDEN_TERMS.has(t.key)) el.classList.add('folded');
     (t.core ? core : extra).appendChild(el);
@@ -2017,7 +2021,8 @@ function refreshTerms(flash) {
   onList.concat(offList).forEach(li => pExtra.appendChild(li));
   firstBuild = false;
   const done = typeset([core, extra, document.querySelector('.math-head'), document.querySelector('.glossary')]);
-  checkDescs(); if (done && done.then) done.then(() => { checkDescs(); padSyms(); });
+  checkDescs(); if (done && done.then) done.then(() => { checkDescs(); padSyms(); fitTex(true); });
+  document.querySelectorAll('#math .term .tex').forEach(t => texRO.observe(t));
   updateLive();
 }
 // Hide folds a card down to its title and its on/off tag (HIDDEN_TERMS, above refreshTerms, keeps the choice when the cards are rebuilt)
@@ -2063,6 +2068,30 @@ document.addEventListener('click', e => {
   window.addEventListener('scroll', () => { cur = null; hide(); }, { passive: true });
   $('glossAll').addEventListener('click', () => { GLOSS_ALL = !GLOSS_ALL; filterGloss(activeSet()); });
 })();
+// each card's equations come in up to three layouts, widest first: everything on one line, each equation on its
+// own line, and long equations broken in two (\SB marks where). The widest one that fits the card is shown.
+function texVariants(src) {
+  const narrow = src.replace(/\\SBI/g, '\\\\ \\qquad ').replace(/\\SB/g, '\\\\ '), mid = src.replace(/\\SBI?/g, '');
+  const m = mid.match(/^\\begin\{gathered\}([\s\S]*)\\end\{gathered\}$/);
+  const wide = m ? m[1].split('\\\\').map(x => x.trim()).filter(Boolean).join(',\\qquad ') : mid;
+  return [...new Set([wide, mid, narrow])];
+}
+function texBlock(src) {
+  return `<div class="tex">${texVariants(src).map((v, i) => `<div class="tv"${i ? ' hidden' : ''}>\\[${tagTeX(v)}\\]</div>`).join('')}</div>`;
+}
+function fitTex(force) {
+  document.querySelectorAll('#math .term .tex').forEach(tex => {
+    const vs = [...tex.querySelectorAll(':scope > .tv')]; if (vs.length < 2) return;
+    const avail = tex.clientWidth; if (!avail || (!force && +tex.dataset.fitW === avail)) return;
+    if (vs.some(v => !v.querySelector('mjx-container'))) return;      // not typeset yet
+    vs.forEach(v => v.hidden = false);
+    const ws = vs.map(v => { const svg = v.querySelector('mjx-container > svg'); return svg ? svg.getBoundingClientRect().width : 1e9; });
+    let pick = ws.findIndex(w => w <= avail - 4); if (pick < 0) pick = vs.length - 1;
+    vs.forEach((v, i) => v.hidden = i !== pick);
+    tex.dataset.fitW = avail;
+  });
+}
+const texRO = new ResizeObserver(() => fitTex(false));
 // each card's description shows two lines; "more" opens the rest (like the beach notes)
 function checkDescs() {
   requestAnimationFrame(() => document.querySelectorAll('#math .term').forEach(card => {
@@ -2084,7 +2113,7 @@ function renderMaster(tex) {
     MathJax.tex2svgPromise(tex, { display: true }).then(node => { if (masterSrc === tex) { el.innerHTML = ''; el.appendChild(node); padSyms(el); } }).catch(() => { el.innerHTML = '<div class="tex-fallback"></div>'; el.firstChild.textContent = tex; });
   } else { el.innerHTML = '<div class="tex-fallback">Loading equations…</div>'; }
 }
-window.__mjReady = () => { renderMaster(masterSrc); typeset([$('termsCore'), $('termsExtra'), document.querySelector('.math-head'), document.querySelector('.glossary')]); };
+window.__mjReady = () => { renderMaster(masterSrc); const d = typeset([$('termsCore'), $('termsExtra'), document.querySelector('.math-head'), document.querySelector('.glossary')]); if (d && d.then) d.then(() => { checkDescs(); fitTex(true); }); };
 
 function updateLive() {
   const w = W || currentWaves(), Dd = Dact(), A = Aprof();
@@ -2277,7 +2306,7 @@ function frame(now) {
 // ---------- collapsible math section ----------
 function setMathOpen(open) {
   $('mathBody').hidden = !open; $('math').classList.toggle('collapsed', !open);
-  if (open) { renderMaster(masterSrc); const d = typeset([$('termsCore'), $('termsExtra'), document.querySelector('.glossary')]); checkDescs(); if (d && d.then) d.then(checkDescs); }
+  if (open) { renderMaster(masterSrc); const d = typeset([$('termsCore'), $('termsExtra'), document.querySelector('.glossary')]); checkDescs(); if (d && d.then) d.then(() => { checkDescs(); fitTex(true); }); }
 }
 // the math body opens the first time the tab is shown
 
@@ -2613,7 +2642,7 @@ function showTab(id) {
     $(t.getAttribute('aria-controls')).hidden = !on;
   });
   if (id === 'tab-math' && $('mathBody').hidden) setMathOpen(true);
-  if (id === 'tab-math') checkDescs();
+  if (id === 'tab-math') { checkDescs(); fitTex(true); }
 }
 (function () {
   const tl = document.querySelector('.tabs');
@@ -2678,4 +2707,21 @@ function fsBarUI() {
 
 HIST.ready = true; histUI();
 requestAnimationFrame(frame);
+
+// The symbol legend follows the page without scrolling inside itself: when it is taller than the window,
+// scrolling down slides it until its bottom shows, scrolling up slides it back until its top shows.
+(function () {
+  const card = document.querySelector('.gloss-card'); if (!card) return;
+  const PAD = 12; let top = PAD, lastY = window.scrollY;
+  function place() {
+    const y = window.scrollY, dy = y - lastY; lastY = y;
+    if (!window.matchMedia('(min-width: 901px)').matches) { card.style.top = ''; return; }
+    const lo = Math.min(PAD, window.innerHeight - card.offsetHeight - PAD);
+    top = Math.max(lo, Math.min(PAD, top - dy));
+    card.style.top = top + 'px';
+  }
+  window.addEventListener('scroll', place, { passive: true });
+  window.addEventListener('resize', () => { lastY = window.scrollY; place(); });
+  new ResizeObserver(() => { lastY = window.scrollY; place(); }).observe(card);
+})();
 })();

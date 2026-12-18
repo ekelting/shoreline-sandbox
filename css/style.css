@@ -525,11 +525,11 @@ body.fs-lock { overflow: hidden; }
 .term-hide:hover { border-color: var(--accent); color: var(--ink); }
 .term.folded > :not(header) { display: none !important; }
 .term.folded { padding-bottom: 10px; }
-/* Added by you sits under Always on, in the same column; the symbol legend stays in view on the right as you scroll */
+/* Added by you sits under Always on, in the same column; the symbol legend follows you as you scroll, without a scroll bar of its own */
 @media (min-width: 901px) {
   .math-top { align-items: stretch; }
   .math-right { align-self: stretch; align-content: start; }
-  .gloss-card { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+  .gloss-card { position: sticky; top: 12px; }
 }
 /* Waves and seasons: two columns and two rows (dial | wave picture, dial readout | height and period), and the two boxes the same height */
 .controls { align-items: stretch; }
